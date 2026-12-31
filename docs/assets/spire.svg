@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 270" width="1180" height="270" font-family="Segoe UI, Arial, sans-serif" role="img">
+<title>Spire VLA</title>
+<defs>
+<marker id="m56e2c0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#56e2c0"/>
+</marker>
+<marker id="ffca7a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#ffca7a"/>
+</marker>
+<marker id="m89bfff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#89bfff"/>
+</marker>
+<marker id="adbed2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#adbed2"/>
+</marker>
+<marker id="ff927f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#ff927f"/>
+</marker>
+</defs>
+<rect x="1" y="1" width="1178" height="268" rx="20" fill="#0c1728" stroke="#0c1728" stroke-width="1.4"/>
+<path d="M505 288 L824 23 L1140 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M516 288 L828 30 L1157 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M527 288 L832 37 L1174 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M538 288 L836 44 L1191 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M549 288 L840 51 L1208 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M560 288 L844 58 L1225 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M571 288 L848 65 L1242 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M582 288 L852 72 L1259 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M593 288 L856 79 L1276 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M604 288 L860 86 L1293 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M615 288 L864 93 L1310 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M626 288 L868 100 L1327 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M637 288 L872 107 L1344 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M648 288 L876 114 L1361 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M659 288 L880 121 L1378 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M670 288 L884 128 L1395 288" fill="none" stroke="#18314a" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+<text x="52" y="57" text-anchor="start" fill="#56e2c0" font-size="15" font-weight="700" letter-spacing="2">GAME AGENT RESEARCH   /   ACT I</text>
+<text x="48" y="154" text-anchor="start" fill="#eff5fa" font-size="86" font-weight="750" >Spire VLA</text>
+<text x="53" y="212" text-anchor="start" fill="#adbed2" font-size="24" font-weight="400" >A screenshot-to-mouse policy for Slay the Spire 2</text>
+<g transform="translate(832 153) rotate(-17)">
+<rect x="-42" y="-59" width="84" height="118" rx="8" fill="#102238" stroke="#89bfff" stroke-width="1.4"/>
+<path d="M-28 24 H27 M-28 34 H8" fill="none" stroke="#89bfff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M-25 5 L0 -40 L25 5 L0 -7 Z" fill="none" stroke="#89bfff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="-30" cy="-46" r="3" fill="#89bfff"/>
+</g>
+<g transform="translate(911 139) rotate(0)">
+<rect x="-42" y="-59" width="84" height="118" rx="8" fill="#102238" stroke="#ffca7a" stroke-width="1.4"/>
+<path d="M-28 24 H27 M-28 34 H8" fill="none" stroke="#ffca7a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M-25 5 L0 -40 L25 5 L0 -7 Z" fill="none" stroke="#ffca7a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="-30" cy="-46" r="3" fill="#ffca7a"/>
+</g>
+<g transform="translate(989 148) rotate(17)">
+<rect x="-42" y="-59" width="84" height="118" rx="8" fill="#102238" stroke="#56e2c0" stroke-width="1.4"/>
+<path d="M-28 24 H27 M-28 34 H8" fill="none" stroke="#56e2c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M-25 5 L0 -40 L25 5 L0 -7 Z" fill="none" stroke="#56e2c0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="-30" cy="-46" r="3" fill="#56e2c0"/>
+</g>
+<path d="M625 216 C714 64 768 266 913 191" fill="none" stroke="#56e2c0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 8"/>
+<circle cx="625" cy="216" r="5" fill="#56e2c0"/>
+<path d="M911 188l8 42 9-12 13 14 7-6-14-14 15-6Z" fill="none" stroke="#eff5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="fill:#0c1728"/>
+</svg>

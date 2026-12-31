@@ -55,6 +55,10 @@ def experiments():
     data=groups()
     from sts2_grpo_consensus import prospective
     prospective(data)
+    from sts2_transfer import report as transfer_report
+    transfer_report(data)
+    from sts2_cost_transfer import rolling
+    rolling()
     from sts2_visual_effects import benchmark
     effects=benchmark(data)
     if 'skipped' not in effects:

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 695" width="1180" height="695" font-family="Segoe UI, Arial, sans-serif" role="img">
+<title>Screenshot to Flow Matching mouse policy</title>
+<defs>
+<marker id="m56e2c0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#56e2c0"/>
+</marker>
+<marker id="ffca7a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#ffca7a"/>
+</marker>
+<marker id="m89bfff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#89bfff"/>
+</marker>
+<marker id="adbed2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#adbed2"/>
+</marker>
+<marker id="ff927f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#ff927f"/>
+</marker>
+</defs>
+<rect x="1" y="1" width="1178" height="693" rx="20" fill="#0c1728" stroke="#0c1728" stroke-width="1.4"/>
+<text x="38" y="43" text-anchor="start" fill="#56e2c0" font-size="15" font-weight="700" letter-spacing="2">SPIRE  /  01</text>
+<text x="38" y="88" text-anchor="start" fill="#eff5fa" font-size="34" font-weight="700" >Visual policy</text>
+<text x="1138" y="46" text-anchor="end" fill="#adbed2" font-size="16" font-weight="550" >INFERENCE   /   ONE GESTURE PER OBSERVATION</text>
+<path d="M38 110H1142" fill="none" stroke="#344b65" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="38" y="223" width="190" height="105" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="54" y="240" width="26" height="4" rx="2" fill="#89bfff" stroke="#89bfff" stroke-width="1.4"/>
+<text x="54" y="274" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >RGB viewport</text>
+<text x="54" y="302" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Game frame</text>
+<rect x="283" y="144" width="235" height="103" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="299" y="161" width="26" height="4" rx="2" fill="#56e2c0" stroke="#56e2c0" stroke-width="1.4"/>
+<text x="299" y="195" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >Student policy</text>
+<text x="299" y="223" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >384 × 216 RGB</text>
+<rect x="283" y="307" width="235" height="103" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="299" y="324" width="26" height="4" rx="2" fill="#ffca7a" stroke="#ffca7a" stroke-width="1.4"/>
+<text x="299" y="358" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >Qwen3.5-2B</text>
+<text x="299" y="386" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Visual features</text>
+<path d="M228 275 H255 V196 H283" fill="none" stroke="#89bfff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m89bfff)"/>
+<path d="M401 247 V307" fill="none" stroke="#ffca7a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ffca7a)"/>
+<text x="414" y="283" text-anchor="start" fill="#ffca7a" font-size="15" font-weight="550" >Uncertain</text>
+<rect x="578" y="223" width="220" height="105" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="594" y="240" width="26" height="4" rx="2" fill="#56e2c0" stroke="#56e2c0" stroke-width="1.4"/>
+<text x="594" y="274" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >5 proposals</text>
+<text x="594" y="302" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Press + release</text>
+<path d="M518 196 H548 V252 H578" fill="none" stroke="#56e2c0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m56e2c0)"/>
+<path d="M518 358 H548 V300 H578" fill="none" stroke="#ffca7a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ffca7a)"/>
+<rect x="856" y="223" width="286" height="105" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="872" y="240" width="26" height="4" rx="2" fill="#56e2c0" stroke="#56e2c0" stroke-width="1.4"/>
+<text x="872" y="274" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >Visual action ranking</text>
+<text x="872" y="302" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Prior + GRPO residual</text>
+<path d="M798 275 H856" fill="none" stroke="#56e2c0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m56e2c0)"/>
+<path d="M999 328 V457" fill="none" stroke="#56e2c0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m56e2c0)"/>
+<rect x="856" y="457" width="286" height="104" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="872" y="474" width="26" height="4" rx="2" fill="#89bfff" stroke="#89bfff" stroke-width="1.4"/>
+<text x="872" y="508" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >Flow Matching</text>
+<text x="872" y="536" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >16 integration steps</text>
+<path d="M856 509 H798" fill="none" stroke="#89bfff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m89bfff)"/>
+<rect x="578" y="457" width="220" height="104" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="594" y="474" width="26" height="4" rx="2" fill="#89bfff" stroke="#89bfff" stroke-width="1.4"/>
+<text x="594" y="508" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >32 × 4 trajectory</text>
+<text x="594" y="536" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >x, y, button, Δt</text>
+<path d="M578 509 H518" fill="none" stroke="#89bfff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m89bfff)"/>
+<rect x="283" y="457" width="235" height="104" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="299" y="474" width="26" height="4" rx="2" fill="#89bfff" stroke="#89bfff" stroke-width="1.4"/>
+<text x="299" y="508" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >ReplayProbe</text>
+<text x="299" y="536" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >In-game mouse</text>
+<path d="M283 509 H133 V328" fill="none" stroke="#89bfff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m89bfff)"/>
+<text x="45" y="448" text-anchor="start" fill="#89bfff" font-size="15" font-weight="700" letter-spacing="2">NEXT FRAME</text>
+<text x="856" y="161" text-anchor="start" fill="#adbed2" font-size="19" font-weight="500" >Short visual history</text>
+<path d="M999 174 V223" fill="none" stroke="#adbed2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#adbed2)"/>
+<path d="M38 597H1142" fill="none" stroke="#344b65" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="46" cy="629" r="5" fill="#56e2c0"/>
+<text x="61" y="635" text-anchor="start" fill="#56e2c0" font-size="18" font-weight="650" >Policy input</text>
+<text x="61" y="664" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Pixels and recent visual context</text>
+<circle cx="452" cy="629" r="5" fill="#89bfff"/>
+<text x="467" y="635" text-anchor="start" fill="#89bfff" font-size="18" font-weight="650" >Action space</text>
+<text x="467" y="664" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Clicks and card drags</text>
+<circle cx="830" cy="629" r="5" fill="#ffca7a"/>
+<text x="845" y="635" text-anchor="start" fill="#ffca7a" font-size="18" font-weight="650" >Online updates</text>
+<text x="845" y="664" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Visual backbone and flow frozen</text>
+</svg>

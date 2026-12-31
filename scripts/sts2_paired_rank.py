@@ -20,7 +20,7 @@ def evidence(folder):
         if row['outcome'] not in ('better','worse') or row['control']==row['alternative']:continue
         if abs(row['hp_gain'])<3 and all(row['survived']):continue
         if not all(gestures(row['candidates'])[0,[row['control'],row['alternative']]]):continue
-        unique[row['group']]=row
+        unique[row['group'],row.get('node') or 0]=row
     return [unique[i] for i in sorted(unique)]
 
 

@@ -15,13 +15,14 @@ from sts2_turn_fit import auc
 
 
 def examples(data):
+    from sts2_state_credit import clean_tags
     out=[]
     for g,d in sorted(data.items()):
         if not d.get('labels') or not d.get('seed'):continue
         seen=set()
         for rows,tags in zip(unpack(d['branches']),d['labels'],strict=True):
             if not tags or len(rows)!=len(tags):continue
-            for (h,f,p,_,idx),t in zip(rows,tags):
+            for (h,f,p,_,idx),t in zip(rows,clean_tags(tags)):
                 if not t or t['damage'] is None or t['block'] is None:continue
                 if not 0<=t['damage']<=100 or not 0<=t['block']<=60:continue
                 a=int(idx)
@@ -30,7 +31,8 @@ def examples(data):
                 key=(t['key'],t['after'])
                 if key in seen:continue
                 seen.add(key)
-                out.append(dict(group=g,seed=d['seed'],key=t['key'],h=h,f=f,p=p,idx=a,
+                out.append(dict(group=g,seed=d['seed'],key=t['key'],after=t['after'],h=h,f=f,p=p,idx=a,
+                    spent=t.get('spent'),hand_delta=t.get('hand_delta'),
                     label=[t['damage'],t['block']]))
     return out
 
@@ -87,9 +89,24 @@ class Effect:
         return torch.cat([z[:,:,:2].clamp(0,24),z[:,:,2:].clamp(0,1)],dim=2)
 
 
-def train_past(data,seed,group):
+def training_rows(data,seed,group,main=None):
     earlier={g:d for g,d in data.items() if g<group and d.get('seed') and d['seed']!=seed}
-    rows=examples(earlier)[-768:]
+    pool=examples(earlier)
+    if main:
+        extra=examples({n:d for n,d in main.items() if d['group']<group and d['seed']!=seed})
+        observed={(r['seed'],r['key'],r['after']) for r in pool}
+        unique=[]
+        for r in extra:
+            key=r['seed'],r['key'],r['after']
+            if key in observed:continue
+            observed.add(key)
+            unique.append(r)
+        pool.extend(unique[-256:])
+    return pool[-768:]
+
+
+def train_past(data,seed,group,main=None):
+    rows=training_rows(data,seed,group,main)
     if len(rows)<100 or len({r['seed'] for r in rows})<2:return None
     return Effect(rows,'source'),Effect(rows,'factor')
 
@@ -113,17 +130,27 @@ def upgrades(models,h,f,p,score,a):
 
 
 @torch.no_grad()
-def propose(trace,head,seed,group):
+def propose(trace,head,seed,group,*,main_tags=None):
     from sts2_grpo_ablation import groups
     from sts2_risk_probe import state_key,visual_pair
     from sts2_turn_watch import parse
-    models=train_past(groups(),seed,group)
+    from sts2_main_effects import cached
+    models=train_past(groups(),seed,group,cached())
     if not models:return None
+    from sts2_state_credit import labels
+    tags=main_tags if main_tags is not None else labels(trace)
     device=next(head.parameters()).device
     best=None
     for i,((h,f,p,_,idx),env,post,_) in enumerate(trace.records,1):
         state=parse(env)
-        if not state or not trace.progress(env,post):continue
+        if not state or not tags[i-1] or not trace.progress(env,post):continue
+        if main_tags is not None:
+            tag=main_tags[i-1]
+            # Avoid displacing draws, free setup cards, uncertain transitions or
+            # turns where the player did not lose any meaningful amount of HP.
+            if (not tag or tag.get('spent',0)<=0 or tag['hand_delta']>=0
+                    or not tag.get('survived') or (tag.get('turn_loss') or 0)<3
+                    or max(tag['damage'],tag['block'])<3):continue
         a=int(idx)
         z=p+head(h.to(device),f.to(device)).cpu()
         for b,details in upgrades(models,h,f,p,z,a):
@@ -132,6 +159,12 @@ def propose(trace,head,seed,group):
             # A block-only upgrade has no demonstrated use if there was no damage.
             benefit=details['damage']*.55+min(loss,details['block'])-.5*details['gap']
             if benefit<1:continue
+            if main_tags is not None:
+                # The current action has already been executed. Reject an
+                # apparent gain explained by underestimating its real effect.
+                baseline=torch.tensor([tag['damage'],tag['block']])
+                diff=(torch.tensor(details['candidate'])-baseline).amin(0)
+                if diff.min()<-.75 or diff.max()<3:continue
             info=dict(source='risk_probe',matcher='visual_effect',state=state_key(env),
                 frame=i,choice=b,turn=state['turn'],loss=loss,merit=benefit,**details)
             trace.evidence.append(info)
@@ -211,7 +244,7 @@ def benchmark(data):
 
 
 @torch.no_grad()
-def coverage(models,model,split):
+def coverage(models,model,split,cost=None):
     """Inspect the proposed switches on unseen frames. Score annotations last."""
     from sts2_online_policy import LAB,sha
     from sts2_lab_semantic import values
@@ -230,6 +263,13 @@ def coverage(models,model,split):
             return info['damage']*.55+info['block']-.5*info['gap']
         next_action[i]=max(changes,key=priority)[0]
     changed=original!=next_action
+    if cost is not None:
+        from sts2_card_cost import affordable
+        probs=cost(f)
+        allowed=torch.zeros_like(changed)
+        for i in changed.nonzero().flatten().tolist():
+            a,b=int(original[i]),int(next_action[i])
+            allowed[i]=affordable(probs[i],a,b,int(probs[i,a].argmax()))
     annot=torch.load(LAB/(split+'-semantic.pt'),map_location='cpu',weights_only=True)
     if annot['manifest']!=cache['manifest']:raise ValueError('Stale labels')
     labels=annot['targets'][ids]
@@ -239,9 +279,13 @@ def coverage(models,model,split):
     before=scored[index,original]
     after=scored[index,next_action]
     def total(k):return int((changed&valid&k).sum())
-    return dict(frames=len(ids),eligible=int(valid.sum()),changes=int(changed.sum()),
+    out=dict(frames=len(ids),eligible=int(valid.sum()),changes=int(changed.sum()),
                 checked=total(valid),unmatched=total(after[:,0]==0),
                 gained=total(after[:,2]>before[:,2]),lost=total(after[:,2]<before[:,2]))
+    if cost is not None:
+        out['cost_filter']=dict(checked=total(allowed),gained=total(allowed&(after[:,2]>before[:,2])),
+                                lost=total(allowed&(after[:,2]<before[:,2])))
+    return out
 
 
 if __name__=='__main__':
@@ -253,9 +297,11 @@ if __name__=='__main__':
     from sts2_online_policy import LAB,Delta
     models=train_past(data,None,max(data,default=0)+1)
     if models and (OUT/'state.pt').exists():
+        from sts2_card_cost import load_cost
+        cost=load_cost()
         model=Delta()
         model.load_state_dict(torch.load(OUT/'state.pt',map_location='cpu',weights_only=True)['head'])
-        out['coverage']={name:coverage(models,model,name) for name in ('val','test')
+        out['coverage']={name:coverage(models,model,name,cost) for name in ('val','test')
                          if (LAB/(name+'-semantic.pt')).exists() and (LAB/'bbm'/(name+'.pt')).exists()}
     print(out)
     write(OUT/'visual-coverage.json',dict(seconds=time.monotonic()-start,**out))

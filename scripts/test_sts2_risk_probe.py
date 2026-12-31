@@ -331,7 +331,8 @@ class RiskProbe(unittest.TestCase):
         with patch.object(grpo,'exclusive',return_value=Ctx()),patch.object(grpo,'check'),patch.object(
                 grpo,'train',side_effect=[ReceiptTimeout('test'),None]) as trainer,patch.object(
                 grpo,'load',return_value=restored),patch.object(grpo.time,'sleep'),patch.object(
-                grpo,'boss_retest'),patch('sts2_online_probe.run_cases'),patch('sts2_online_env.game_exited',return_value=True):
+                grpo,'boss_retest'),patch('sts2_winner_policy.trial'),patch('sts2_online_probe.run_cases'),patch(
+                'sts2_online_env.game_exited',return_value=True):
             grpo.run_session(actor,{'counter':11})
             self.assertIs(trainer.call_args.args[2],restored)
             self.assertEqual(trainer.call_count,2)

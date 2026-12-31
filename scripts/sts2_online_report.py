@@ -93,7 +93,7 @@ def paired_observation(s):
     original=p.clone()
     original[0,j]-=change['boost']
     if min(original[0,i],original[0,j])<=-100:return None
-    return dict(seed=row['seed'],group=row['group'],floor=row['floor'],turn=info['turn'],
+    return dict(seed=row['seed'],group=row['group'],node=info.get('node'),floor=row['floor'],turn=info['turn'],
         visual=h.clone(),candidates=f.clone(),prior=original,control=i,alternative=j,
         outcome=row['paired'],turn_gain=info['loss']-row['turn_loss'] if info.get('loss') is not None and row.get('turn_loss') is not None and not row.get('first_pair') else None,
         hp_gain=probe['hp_out']-base['hp_out'],survived=[base['returned'],probe['returned']],
@@ -104,7 +104,9 @@ def cache_observation(s):
     if record is None:return
     folder=OUT/'paired-drags'
     folder.mkdir(exist_ok=True)
-    path=folder/f"{record['group']%48:02}.pt"
+    # Normal fights between two GRPO updates share their group counter.
+    path=folder/(f"main-{record['node']%48:02}.pt" if record['node'] is not None
+                 else f"{record['group']%48:02}.pt")
     temp=path.with_suffix(f'.{os.getpid()}.tmp')
     torch.save(record,temp)
     os.replace(temp,path)
@@ -211,6 +213,13 @@ def summarize():
         pace={k:dict(count=len(v),median_seconds=statistics.median(v)) for k,v in times.items()})
     metrics['live_risk']=audit_turns()
     metrics['deployment']=s.get('deployment')
+    metrics['main_effects']=s.get('main_effects')
+    metrics['battle_policy']=bool(s.get('battle_policy'))
+    metrics['last_battle_test']=s.get('last_battle_test')
+    for name in ('winner-request.json','winner-done.json'):
+        if (OUT/name).is_file():
+            metrics['winner_trial']=json.loads((OUT/name).read_bytes())
+            break
     matches=[g for g in groups if 'matched_states' in g]
     metrics['state_credit']=dict(groups=len(matches),states=sum(g['matched_states'] for g in matches),
         pairs=sum(g['matched_pairs'] for g in matches),

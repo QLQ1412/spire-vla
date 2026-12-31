@@ -55,7 +55,8 @@ def observe(token):
             except (OSError,ValueError,KeyError) as error:print('dashboard',error,flush=True)
         if not exported:exported=export_if_ready(folder)
         result=s.get('last_verify') or {}
-        latest=(result.get('group'),result.get('variant'),(result.get('proposal') or {}).get('matcher'))
+        info=result.get('proposal') or {}
+        latest=(result.get('group'),result.get('variant'),info.get('matcher'),info.get('node'))
         changed=group!=s['groups']
         if changed or latest!=verification:
             verification=latest

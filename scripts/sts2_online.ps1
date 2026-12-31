@@ -45,11 +45,21 @@ $probe=Join-Path $root 'boss-retest.json'
 if (!(Test-Path $probe)) {$probe=Join-Path $root 'boss-retest-done.json'}
 $attempts=@()
 if (Test-Path $probe) {$attempts=@((Get-Content $probe -Raw | ConvertFrom-Json).trials | Where-Object {$_})}
+$timing=Join-Path $root 'protocol-audit.json'
+$durations=$null
+if (Test-Path -LiteralPath $timing) {
+    $perf=Get-Content -LiteralPath $timing -Raw | ConvertFrom-Json
+    if ($perf.session -eq $s.session) {$durations=$perf.summary}
+}
 [pscustomobject]@{
     Stage=$stage; AgeSeconds=$age; Seed=$s.seed; Floor=$s.floor; HP=$s.hp; Actions=$s.actions
     MainNodes=$s.nodes; Deaths=$s.deaths; Act1Wins=$s.completed; Failures=$s.failures
     Trigger=$s.trigger; Branch=$s.branch; GroupSize=$s.group; Groups=$s.groups; Updates=$s.updates
     GamePID=$s.pid; PauseRequested=(Test-Path -LiteralPath $pause); Error=$s.error
+    MainCombatSamples=$s.main_effects.rows; MainProbeEligible=$s.main_effects.eligible
+    MainProbeTrials=$s.main_effects.trials; FastDragMedianMs=$durations.fast_drag.median_ms
+    BattlePolicy=$s.battle_policy; LastBattleAdoption=$s.last_battle_test.adopted
+    EndTurnMedianMs=$durations.end_turn.median_ms
     BossAttempt=$s.attempt; BossRetests=$attempts.Count
     BossRetestWins=@($attempts | Where-Object {$_.result.reason -eq 'act1_complete'}).Count
     BranchWinsInProgress=@($s.trials | Where-Object {$_.reason -eq 'act1_complete'}).Count

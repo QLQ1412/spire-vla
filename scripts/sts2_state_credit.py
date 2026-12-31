@@ -13,6 +13,41 @@ from sts2_risk_probe import state_key,visual_pair
 from sts2_turn_watch import parse
 
 
+def followup(records,i,start):
+    """Observed suffix, not a causal reward. Stop at the first missing transition."""
+    last=start
+    for _,pre,post,_ in records[i+1:]:
+        if parse(pre)!=last:break
+        after=parse(post)
+        if post['dead'] or (after and after['turn']==start['turn']+1):
+            return dict(later_damage=sum(start['enemies'].values())-sum(last['enemies'].values()),
+                        later_block=last['shield']-start['shield'],left=last['energy'],
+                        survived=not post['dead'],response_hp=post['hp'])
+        if (not after or after['turn']!=start['turn'] or
+                not after['enemies'].keys()<=last['enemies'].keys()):break
+        last=after
+    return {}
+
+
+def reversible(tags):
+    """Identify A -> B -> A hand visibility oscillations, including repeated ones."""
+    def idle(t):
+        return (t and t.get('block')==t.get('damage')==0 and t.get('spent',0)==0
+                and t.get('hp_delta',0)==0 and t.get('after') and t['after']!=t['key'])
+    skip=set()
+    for i,(a,b) in enumerate(zip(tags,tags[1:])):
+        if (idle(a) and idle(b) and a['key']==b['after'] and a['after']==b['key']
+                and a.get('turn')==b.get('turn')):
+            skip.update((i,i+1))
+    return skip
+
+
+def clean_tags(tags):
+    if not tags:return tags
+    skip=reversible(tags)
+    return [None if i in skip else t for i,t in enumerate(tags)]
+
+
 def labels(trace):
     rows=[]
     for step,(row,env,post,_) in enumerate(trace.records,1):
@@ -21,11 +56,16 @@ def labels(trace):
             rows.append(None)
             continue
         b=parse(post)
-        rows.append(dict(key=state_key(env),turn=a['turn'],after=state_key(post),
+        tag=dict(key=state_key(env),turn=a['turn'],after=state_key(post),
             next_turn=trace.next_turn_key(step),turn_loss=trace.turn_loss([dict(step=step)]),
-            damage=sum(a['enemies'].values())-sum(b['enemies'].values()) if b and b['turn']==a['turn'] else None,
-            block=b['shield']-a['shield'] if b and b['turn']==a['turn'] else None))
-    return rows
+            damage=None,block=None,energy=a['energy'],hp=a['hp'])
+        if b and b['turn']==a['turn'] and b['enemies'].keys()<=a['enemies'].keys():
+            tag.update(damage=sum(a['enemies'].values())-sum(b['enemies'].values()),
+                       block=b['shield']-a['shield'],spent=a['energy']-b['energy'],
+                       hand_delta=len(b['cards'])-len(a['cards']),hp_delta=b['hp']-a['hp'],
+                       **followup(trace.records,step-1,b))
+        rows.append(tag)
+    return clean_tags(rows)
 
 
 def align(anchor,other):
@@ -47,7 +87,7 @@ def comparisons(branches,meta,trials):
         if (tags and len(tags)==len(rows) and end['reason'] in ('death','act1_complete','map_return')
             and all(end.get(k)==trials[0].get(k) for k in ('entry','floor','hp_in'))):
             seen=set()
-            for i,tag in enumerate(tags):
+            for i,tag in enumerate(clean_tags(tags)):
                 if not tag or tag['key'] in seen:continue
                 seen.add(tag['key'])
                 grouped[tag['key']].append((rows[i],tag,branch,offset+i))

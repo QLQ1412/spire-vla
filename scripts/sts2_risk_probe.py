@@ -155,8 +155,9 @@ def choose(trace,heads,prior_head,current_head):
     return best[1:] if best else None
 
 class Trace:
-    def __init__(self,collect=False,replay=None):
+    def __init__(self,collect=False,replay=None,*,images=True):
         self.collect=collect
+        self.images=images
         self.replay=replay
         self.actions=[]
         self.contexts=[]
@@ -192,7 +193,7 @@ class Trace:
         # Online.cs marks the rejected *previous* command stale. Its replacement
         # observation is current when the following command succeeds.
         env=dict(before['env'],stale=False)
-        if self.collect and parse(env) and gestures(row[1])[0,int(row[4])]:
+        if self.collect and self.images and parse(env) and gestures(row[1])[0,int(row[4])]:
             with open_frame(before['png']) as im:image=torch.from_numpy(small(im))[None]
         self.records.append((row,env,after['env'],image))
 

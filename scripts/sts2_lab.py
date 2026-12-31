@@ -75,14 +75,14 @@ def integrate(net,h,xy,steps,*,normalization=None):
     return denorm(z)
 
 class Tiny(Shared):
-    def __init__(self,teacher):
+    def __init__(self,teacher,*,device='cuda'):
         super().__init__('supervised')
         if teacher is not None:self.load_state_dict(teacher.state_dict())
         del self.qwen,self.identity
         self.requires_grad_(False)
         self.student=nn.Sequential(block(64,96),block(96,96),block(96,96),
             nn.AdaptiveAvgPool2d((10,18)),block(96,64),nn.Conv2d(64,48,1))
-        self.cuda().eval()
+        self.to(device).eval()
     def visual(self,x,q=None,press=None,labels=None):
         h,f,d=fuse(self,*split(self,x,None))
         if press is None:press=self.location(d)

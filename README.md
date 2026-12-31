@@ -1,33 +1,54 @@
 # Spire VLA
 
-**A screenshot-to-mouse research agent for Slay the Spire 2.** Qwen visual features, a lightweight policy and a Flow Matching head generate mouse gestures. Online GRPO learns from repeated attempts at complete map nodes.
+![Spire VLA · 从截图到鼠标轨迹](docs/assets/spire.svg)
 
-本项目研究如何让模型只看游戏截图，生成鼠标点击和拖拽，并从失败战斗中继续学习。当前目标是提高《杀戮尖塔 2》第一幕的通关率。
+<p align="center">
+  <a href="docs/ONLINE.md"><b>本地运行</b></a>　·　
+  <a href="docs/DATASET.md"><b>数据集</b></a>　·　
+  <a href="docs/EVALUATION.md"><b>评测与目标</b></a>　·　
+  <a href="docs/VISUAL-EFFECTS.md"><b>实验记录</b></a>　·　
+  <a href="mods/ReplayProbe"><b>ReplayProbe</b></a>
+</p>
 
-本仓库发布研究代码和 ReplayProbe 插件源码。模型权重、训练数据、游戏文件、存档、第三方模组和本地训练记录均未包含。克隆后可以运行离线测试，实机自玩还需要自行准备模型和游戏环境。
+**让模型看游戏画面，自己移动鼠标、出牌，再从失败的战斗中学习。** Spire VLA 是面向《杀戮尖塔 2》第一幕的研究工程。策略只接收游戏截图和近期视觉历史。环境接口负责执行鼠标动作、保存地图、恢复训练起点和计算回报。
 
-## 模型与训练
+*Spire VLA learns visual mouse control from demonstrations and self-play. It uses a lightweight policy, conditional Qwen vision features and a Flow Matching trajectory decoder. The repository contains research code and plugin sources. Weights, gameplay frames and game files are excluded.*
 
-1. **看图选动作。** 轻量策略处理置信度高的画面，复杂画面引入 Qwen3.5-2B 视觉特征。策略给出五个候选手势，结合近期画面抑制重复操作。
-2. **生成鼠标轨迹。** Flow Matching 将选中的起点和终点转换为 32 个采样点，每个点包含归一化坐标、按键状态和时间间隔。
-3. **在完整节点上学习。** 从地图进入节点，直到返回地图、死亡或完成第一幕。失败或大幅掉血后，训练器从同一存档探索四条分支，通过 GRPO 更新候选动作打分头。在线阶段冻结视觉骨干和轨迹生成器。
-4. **核对换牌效果。** 在相同起点复用模型先前的鼠标动作，仅在目标位置改变一次选择，再由模型独立继续游玩。比较整场结果，单独统计主线、探索分支和复测。风险预测改善本身不能证明通关率提高。
+> **当前进展**　已在多个种子上完成第一幕。一次连续主线通过 17 个节点，首领战结束剩余 56 HP。另一次同存档实验中，从胜利分支学习的策略两次通关，原策略死亡。实验尚未证明跨种子通关率提高。[查看试跑失败与评测条件](docs/EVALUATION.md)
 
-策略输入来自截图。环境接口负责存档恢复、执行回执、奖励和事后核对。仓库还保留早期教师采集和离线训练实验，具体用途见下表。
+## 模型如何操作鼠标
+
+![模型架构。截图经轻量策略或 Qwen 视觉编码得到五个候选，排序后由 Flow Matching 输出轨迹，游戏执行并返回下一帧。](docs/assets/policy.svg)
+
+- **视觉路由**　轻量模型先处理画面。置信度不足或遇到重复画面时，引入 Qwen3.5-2B 的视觉特征。
+- **动作选择**　对五个按下点和松开点组合打分，利用近期画面和动作抑制无效重复。
+- **轨迹生成**　Flow Matching 积分 16 步，输出 32 个鼠标采样点。每点包含视口归一化坐标、左键状态和时间间隔。
+
+## 模型如何从一场战斗学习
+
+![训练架构。主线记录原结果，失败节点同起点探索四次。GRPO 更新动作排序，额外候选通过独立对照复测。](docs/assets/training.svg)
+
+| 阶段 | 训练信号 | 更新范围 |
+| --- | --- | --- |
+| 离线模仿 | 成对的截图和鼠标轨迹 | 视觉策略、候选排序和轨迹生成 |
+| 在线 GRPO | 同一地图起点的四次完整节点探索 | 候选打分的残差网络，冻结视觉骨干和轨迹生成器 |
+| 独立复测 | 匹配起点后的存活与净失血 | 通过重复对照的视觉修正，单独记录主线进度 |
+
+**下一阶段目标是跨种子迁移。** 先用过去的种子选择参数，再评估之后的种子。跟踪实际换牌、整场存活、净失血和第一幕完成率。[评测方案与首批结果](docs/EVALUATION.md)
+
+## 数据集
+
+本地整理的 **13,058 条动作记录**覆盖 69 个分组。按游戏种子划分训练、验证和测试集。当前公开数据说明、构建工具和离线测试。数据文件尚未发布，动作包单独使用时无法训练截图策略。[字段、清洗规则与发布计划](docs/DATASET.md)
+
+## 代码导航
 
 | 入口 | 用途 |
 | --- | --- |
-| [在线策略](scripts/sts2_online_policy.py) | 候选动作、鼠标生成、GRPO 更新 |
-| [自玩训练器](scripts/sts2_online_grpo.py) | 地图存档、分支探索、验证、断点恢复 |
-| [风险与换牌](scripts/sts2_risk_probe.py) | 战斗状态配对、回合与节点收益核对 |
-| [候选排序实验](scripts/sts2_grpo_consensus.py) | 比较 GRPO 和分支投票，留出分支验证 |
-| [跨种子出牌实验](docs/VISUAL-EFFECTS.md) | 低成本方法选型、按下与松开位置的视觉特征、速度与效果对照 |
-| [动作效果预测](scripts/sts2_visual_effects.py) | 复用已有视觉特征，从自玩记录预测出牌伤害和格挡 |
-| [局面匹配](scripts/sts2_state_credit.py) | 对齐不同分支的出牌前状态，检查整场收益和下一回合状态 |
-| [游戏插件](mods/ReplayProbe) | 本地截图、动作执行、节点恢复 |
-| [数据划分](scripts/sts2_act1_split.py) | 第一幕数据集构建 |
-| [早期实验计划](STS2-PLAN.md) | 公开回放和本地数据采集的可行性研究 |
-| [MiniGrid](docs/MINIGRID.md) | 早期离散动作模型与训练流程 |
+| [视觉策略](scripts/sts2_online_policy.py) · [Flow Matching](scripts/sts2_lab.py) | 选取候选并生成轨迹 |
+| [在线训练器](scripts/sts2_online_grpo.py) · [插件源码](mods/ReplayProbe) | 地图存档、分支探索、断点恢复 |
+| [局面匹配](scripts/sts2_state_credit.py) · [单次干预](scripts/sts2_risk_probe.py) · [整场排序](scripts/sts2_winner_policy.py) | 分离动作选择与战斗回报 |
+| [跨种子评测](scripts/sts2_transfer.py) · [耗能预测](scripts/sts2_cost_transfer.py) | 留出种子，跟踪泛化误差 |
+| [原始研究计划](STS2-PLAN.md) · [MiniGrid](docs/MINIGRID.md) | 早期实验与工程背景 |
 
 ## 离线测试
 

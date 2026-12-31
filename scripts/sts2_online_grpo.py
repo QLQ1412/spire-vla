@@ -282,6 +282,9 @@ def train(game,model,s):
         if hasattr(model,'recovery_stats'):info['recovery']=dict(model.recovery_stats)
         info['verified_pairs']=len(s['accepted_visual'][0]) if s.get('accepted_visual') else 0
         info['deployment']=s.get('deployment')
+        info['main_effects']=s.get('main_effects')
+        info['battle_policy']=bool(s.get('battle_policy'))
+        info['last_battle_test']=s.get('last_battle_test')
         info['static_inference']=getattr(model,'static',False)
         if hasattr(game,'frames'):info['frame_channel']=vars(game.frames).copy()
         if getattr(model,'latencies',None):
@@ -302,10 +305,20 @@ def train(game,model,s):
         seed=seed_for(s['run'])
         if s.get('verify'):
             task=s['verify']
+            if task['variant']=='battle_rank':
+                from sts2_winner_policy import verify
+                result=verify(game,model,s,episode,status)
+                if result:
+                    s['last_battle_test']=result
+                    log(result)
+                    s['verify']=None
+                obs=None
+                commit()
+                continue
             original=task['result']
             if hasattr(game,'rate'):
                 game.rate=original.get('pace',1.)
-                game.fast_drag=False
+                game.fast_drag=task.get('fast_drag',False)
             def checking(e,n):
                 status('verify',seed=task['seed'],floor=e['floor'],hp=e['hp'],actions=n,variant=task['variant'],
                        source=task.get('proposal',{}).get('source'),near_miss=task.get('near_miss',False),
@@ -460,7 +473,9 @@ def train(game,model,s):
             if hasattr(game,'d') and obs['env']['floor']==16 and (OUT/'film-once').is_file() and not (game.d/'film-result.json').exists():
                 (OUT/'film-once').rename(game.d/'film.request')
                 game.boss_film=True
-            obs,r,greedy,prefix=episode(game,model,obs,live)
+            from sts2_risk_probe import Trace
+            main_trace=Trace(collect=True,images=False) if advisor is not None else None
+            obs,r,greedy,prefix=episode(game,model,obs,live,trace=main_trace)
             memory=getattr(model,'rank_memory',None)
             if memory is not None:
                 stats=s.setdefault('deployment',dict(nodes=0,frames=0,changed_nodes=0,switches=0))
@@ -473,6 +488,7 @@ def train(game,model,s):
                 game.boss_film=False
                 write(game.d/'film-result.json',dict(seed=seed,result=r,terminal=obs['env']))
             if hasattr(game,'rate'):r['pace']=game.rate
+            r['fast_drag']=getattr(game,'fast_drag',False)
             s['nodes']+=1
             if r['reason']=='death':s['deaths']+=1
             if not r['returned']:s['failures']+=1
@@ -481,6 +497,12 @@ def train(game,model,s):
             if not s['warmup'] and r['entry'] and r['entry']['room']=='CombatRoom':
                 s['warmup']=True
                 if not r['trigger']:r['trigger']='first_combat_check'
+            if main_trace is not None:
+                from sts2_main_effects import review
+                try:review(s,main_trace,model.head,seed,prefix,r,getattr(game,'fast_drag',False))
+                except (OSError,RuntimeError,ValueError) as exc:
+                    print('main effect review skipped',exc,flush=True)
+                del main_trace
             log(dict(event='play',seed=seed,**r))
             after=obs['snap'] if r['reason']=='map_return' else None
             if r['trigger'] and r['reason']!='act1_complete':
@@ -557,7 +579,12 @@ def train(game,model,s):
                 try:cache_group(s['last_combat'])
                 except (RuntimeError,OSError) as exc:print('offline cache skipped',exc,flush=True)
                 task=dict(before=s['before'],result=failure,prefix=pending['prefix'],seed=seed)
-                if close:
+                from sts2_winner_policy import schedule
+                multi=schedule(s['last_combat'],model.head)
+                if multi:
+                    s['verify']=multi
+                    info['battle_changes']=multi['changes']
+                elif close:
                     info['near_miss']=True
                 elif matched:
                     # Assess the matched preference update on frozen frames. Only an
@@ -649,6 +676,8 @@ def run_session(actor,state):
             with exclusive() as game:
                 run_cases(game,actor)
                 boss_retest(game,actor,state)
+                from sts2_winner_policy import trial
+                trial(game,actor,state,episode)
                 train(game,actor,state)
                 return
         except (RuntimeError,ReceiptTimeout) as error:
@@ -667,12 +696,17 @@ def run_session(actor,state):
             state=load(actor)
             actor.advisor=Advisor(Episodes(state.get('visual_pairs_v1')),shadow=True)
             actor.rank_memory=MemoryRank(state.get('accepted_visual'))
+            from sts2_winner_policy import Winner
+            actor.battle=Winner.restore(state.get('battle_policy'))
             actor.reset()
 
 def main():
     OUT.mkdir(exist_ok=True,parents=True)
     try:
         check()
+        # Load the coupled review modules together at session start. A late
+        # import during a live source edit can mix incompatible versions.
+        import sts2_state_credit,sts2_visual_effects,sts2_main_effects,sts2_winner_policy
         torch.set_num_threads(2)
         torch.manual_seed(591)
         from collections import deque
@@ -682,6 +716,8 @@ def main():
         from sts2_bbm import Episodes,Advisor
         actor.advisor=Advisor(Episodes(state.get('visual_pairs_v1')),shadow=True)
         actor.rank_memory=MemoryRank(state.get('accepted_visual'))
+        from sts2_winner_policy import Winner
+        actor.battle=Winner.restore(state.get('battle_policy'))
         if (OUT/'recovery.pt').is_file():
             from sts2_recovery_net import load as load_recovery
             actor.recovery=load_recovery(OUT/'recovery.pt')

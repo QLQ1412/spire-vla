@@ -257,9 +257,21 @@ class Actor:
         if self.advisor is not None:
             # Freeze any guidance into the behaviour prior for exact GRPO replay.
             prior=self.advisor(path,h,features,prior,self.head(h,features))
+        patch=False
         if self.rank_memory is not None and self.rank_memory.store:
+            previous=prior
             prior=self.rank_memory(h,features,prior,self.head(h,features))
+            patch=previous is not prior
+        if not patch and getattr(self,'battle',None) is not None and getattr(self,'winner',None) is None:
+            # Store the visual correction as part of the actual behaviour prior.
+            # A verification candidate replaces the previous slot for its trial.
+            z=prior+self.head(h,features)
+            prior=prior+(self.battle.scores(h,features,prior,z,threshold=.35)-z)
         lp=distribution(self.head,h,features,prior)
+        if not patch and not explore and getattr(self,'winner',None) is not None:
+            # Isolated evaluation. Store the original prior for measuring drift.
+            z=prior+self.head(h,features)
+            lp=(self.winner.scores(h,features,prior,z,threshold=.35)/1.3).log_softmax(-1)
         idx=torch.multinomial(lp.exp(),1).flatten() if explore else lp.argmax(1)
         if extra is not None and idx.item()==4:self.recovery_stats['chosen']+=1
         target=xy[0,idx]

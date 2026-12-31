@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 718" width="1180" height="718" font-family="Segoe UI, Arial, sans-serif" role="img">
+<title>Node-level online GRPO training and independent verification</title>
+<defs>
+<marker id="m56e2c0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#56e2c0"/>
+</marker>
+<marker id="ffca7a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#ffca7a"/>
+</marker>
+<marker id="m89bfff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#89bfff"/>
+</marker>
+<marker id="adbed2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#adbed2"/>
+</marker>
+<marker id="ff927f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#ff927f"/>
+</marker>
+</defs>
+<rect x="1" y="1" width="1178" height="716" rx="20" fill="#0c1728" stroke="#0c1728" stroke-width="1.4"/>
+<text x="38" y="43" text-anchor="start" fill="#56e2c0" font-size="15" font-weight="700" letter-spacing="2">SPIRE  /  02</text>
+<text x="38" y="88" text-anchor="start" fill="#eff5fa" font-size="34" font-weight="700" >Node-level learning</text>
+<text x="1138" y="46" text-anchor="end" fill="#adbed2" font-size="16" font-weight="550" >TRAINING   /   RESTORE FROM A SAVED MAP</text>
+<path d="M38 110H1142" fill="none" stroke="#344b65" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="38" y="145" width="239" height="104" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="54" y="162" width="26" height="4" rx="2" fill="#89bfff" stroke="#89bfff" stroke-width="1.4"/>
+<text x="54" y="196" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >Map checkpoint</text>
+<text x="54" y="224" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Save before entry</text>
+<rect x="326" y="145" width="242" height="104" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="342" y="162" width="26" height="4" rx="2" fill="#89bfff" stroke="#89bfff" stroke-width="1.4"/>
+<text x="342" y="196" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >Play one node</text>
+<text x="342" y="224" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Screenshot policy</text>
+<rect x="616" y="145" width="228" height="104" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="632" y="162" width="26" height="4" rx="2" fill="#89bfff" stroke="#89bfff" stroke-width="1.4"/>
+<text x="632" y="196" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >Score outcome</text>
+<text x="632" y="224" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Survival + HP loss</text>
+<rect x="900" y="145" width="242" height="104" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="916" y="162" width="26" height="4" rx="2" fill="#89bfff" stroke="#89bfff" stroke-width="1.4"/>
+<text x="916" y="196" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >Main trajectory</text>
+<text x="916" y="224" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Keep actual outcome</text>
+<path d="M277 197 H326" fill="none" stroke="#89bfff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m89bfff)"/>
+<path d="M568 197 H616" fill="none" stroke="#89bfff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m89bfff)"/>
+<path d="M844 197 H900" fill="none" stroke="#89bfff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m89bfff)"/>
+<path d="M730 249 V337" fill="none" stroke="#ffca7a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ffca7a)"/>
+<text x="748" y="294" text-anchor="start" fill="#ffca7a" font-size="17" font-weight="600" >Failure or large HP loss</text>
+<rect x="616" y="337" width="228" height="104" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="632" y="354" width="26" height="4" rx="2" fill="#ffca7a" stroke="#ffca7a" stroke-width="1.4"/>
+<text x="632" y="388" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >4 rollouts</text>
+<text x="632" y="416" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Same map and entry</text>
+<rect x="326" y="337" width="242" height="104" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="342" y="354" width="26" height="4" rx="2" fill="#ffca7a" stroke="#ffca7a" stroke-width="1.4"/>
+<text x="342" y="388" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >Group rewards</text>
+<text x="342" y="416" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Relative advantages</text>
+<rect x="38" y="337" width="239" height="104" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="54" y="354" width="26" height="4" rx="2" fill="#56e2c0" stroke="#56e2c0" stroke-width="1.4"/>
+<text x="54" y="388" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >GRPO update</text>
+<text x="54" y="416" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Residual scorer only</text>
+<path d="M616 389 H568" fill="none" stroke="#ffca7a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ffca7a)"/>
+<path d="M326 389 H277" fill="none" stroke="#ffca7a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ffca7a)"/>
+<path d="M157 337 V288 H448 V249" fill="none" stroke="#56e2c0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m56e2c0)"/>
+<text x="177" y="314" text-anchor="start" fill="#56e2c0" font-size="16" font-weight="600" >Updated ranking</text>
+<rect x="38" y="517" width="239" height="104" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="54" y="534" width="26" height="4" rx="2" fill="#56e2c0" stroke="#56e2c0" stroke-width="1.4"/>
+<text x="54" y="568" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >Candidate policy</text>
+<text x="54" y="596" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Local visual ranking</text>
+<rect x="326" y="517" width="242" height="104" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="342" y="534" width="26" height="4" rx="2" fill="#56e2c0" stroke="#56e2c0" stroke-width="1.4"/>
+<text x="342" y="568" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >Paired replay</text>
+<text x="342" y="596" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Control vs. candidate</text>
+<rect x="616" y="517" width="228" height="104" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="632" y="534" width="26" height="4" rx="2" fill="#56e2c0" stroke="#56e2c0" stroke-width="1.4"/>
+<text x="632" y="568" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >Repeat check</text>
+<text x="632" y="596" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Same starting map</text>
+<rect x="900" y="517" width="242" height="104" rx="14" fill="#14263b" stroke="#344b65" stroke-width="1.4"/>
+<rect x="916" y="534" width="26" height="4" rx="2" fill="#56e2c0" stroke="#56e2c0" stroke-width="1.4"/>
+<text x="916" y="568" text-anchor="start" fill="#eff5fa" font-size="21" font-weight="650" >Accept or discard</text>
+<text x="916" y="596" text-anchor="start" fill="#adbed2" font-size="17" font-weight="400" >Keep verified changes</text>
+<path d="M730 441 V478 H157 V517" fill="none" stroke="#56e2c0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m56e2c0)"/>
+<text x="354" y="469" text-anchor="start" fill="#56e2c0" font-size="16" font-weight="600" >Optional branch evidence</text>
+<path d="M277 569 H326" fill="none" stroke="#56e2c0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m56e2c0)"/>
+<path d="M568 569 H616" fill="none" stroke="#56e2c0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m56e2c0)"/>
+<path d="M844 569 H900" fill="none" stroke="#56e2c0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m56e2c0)"/>
+<path d="M38 652H1142" fill="none" stroke="#344b65" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="47" cy="682" r="5" fill="#89bfff"/>
+<text x="61" y="688" text-anchor="start" fill="#89bfff" font-size="17" font-weight="600" >Main play</text>
+<circle cx="238" cy="682" r="5" fill="#ffca7a"/>
+<text x="252" y="688" text-anchor="start" fill="#ffca7a" font-size="17" font-weight="600" >Exploration</text>
+<circle cx="439" cy="682" r="5" fill="#56e2c0"/>
+<text x="453" y="688" text-anchor="start" fill="#56e2c0" font-size="17" font-weight="600" >Learning</text>
+<text x="1140" y="688" text-anchor="end" fill="#adbed2" font-size="18" font-weight="500" >Restored runs never replace main progress.</text>
+</svg>
