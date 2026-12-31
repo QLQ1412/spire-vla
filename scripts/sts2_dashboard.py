@@ -34,7 +34,8 @@ def render(s,timing,report,probe):
         elif tag=='verify':
             cells=['对照',x['floor'],'已接纳' if x['adopted'] else '未接纳',hp(x['after']),x['variant']]
             if (x.get('proposal') or {}).get('source')=='risk_probe':
-                cells[0]='风险换牌'
+                cells[0]={'visual_effect':'出牌效果','state_credit':'同局面偏好','consensus':'分支投票',
+                          'local_return':'历史收益','attack':'攻击尝试'}.get(x['proposal'].get('matcher'),'风险换牌')
                 cells[-1]=('未换牌' if not x.get('switches') else '无法配对' if not x.get('matched_state')
                            else f"对照剩 {x['baseline']['hp_out']} HP，候选剩 {x['after']['hp_out']} HP")
         else:continue
@@ -48,6 +49,24 @@ def render(s,timing,report,probe):
             delays+=bar(label+' · '+str(r['total'])+' 次',r['median_ms'],12000,f"{r['median_ms']/1000:.2f} 秒")
     rejected=sum(v['rejected'] for v in summary.values())
     mismatch=sum(v['mismatch'] for v in summary.values())
+    inference=''
+    for key,label in [('student','轻量策略'),('qwen','Qwen 视觉策略')]:
+        data=s.get('inference_ms',{}).get(key,{})
+        if data.get('n'):
+            inference+=bar(label+' · '+str(data['n'])+' 次',data['p50'],250,
+                           f"{data['p50']:.1f} ms　P90 {data['p90']:.1f} ms")
+    channel=s.get('frame_channel') or {}
+    if channel:
+        inference+='<p><span>'+safe(f"共享 {channel['shared']} 帧　像素抽检 {channel['checked']} 次　不一致 {channel['mismatch']} 次")+'</span></p>'
+    deployment=s.get('deployment') or {}
+    transfer=''
+    if deployment:
+        transfer+='<p>主线实际换牌<b>'+safe(deployment['switches'])+' 次</b></p>'
+        transfer+='<span>'+safe(f"已跟踪 {deployment['nodes']} 个节点，{deployment['frames']} 个决策")+'</span>'
+    credit=report.get('state_credit')
+    if credit:
+        transfer+='<p>同局面偏好<b>'+safe(credit['pairs'])+' 对</b></p>'
+        transfer+='<span>'+safe(f"覆盖 {credit['states']} 个局面，排序头在离线回放中更改 {credit['changed_drags']} 次拖拽")+'</span>'
     wins=sum(t['result']['reason']=='act1_complete' for t in probe.get('trials',[]))
     latest=s.get('branch')
     progress=f"第 {latest} / {s.get('group')} 条分支" if latest else f"已执行 {s.get('actions',0)} 个动作"
@@ -92,8 +111,10 @@ footer{{margin-top:18px}}pre{{white-space:pre-wrap;color:#ff988d}}@media(max-wid
 {card('独立通关复测',wins,'探索分支已通关 '+str(report.get('exploration_act1_completions',0))+' 次')}</main>
 <article><section><h2>插件耗时中位数</h2>{delays or '等待回执'}<p><span>过期动作 {rejected}　序号错误 {mismatch}</span></p></section>
 <section><h2>{'当前分支 · 生命变化' if trial else '最近实战对照'}</h2>{detail}</section></article>
+<article><section><h2>推理耗时中位数</h2>{inference or '等待模型决策'}</section>
+<section><h2>经验迁移</h2>{transfer or '等待主线记录'}</section></article>
 {risk}<section><h2>最近节点与训练记录</h2><table><thead><tr><th>种子</th><th>阶段</th><th>楼层</th><th>结果</th><th>生命 / 更新</th><th>详情</th></tr></thead><tbody>{rows}</tbody></table></section>
-<footer>原局在跨幕时漏记，探索和独立复测单独统计。<a href="BOSS.md" target="_blank" rel="noopener">实验记录 ↗</a></footer>
+<footer>主线、探索与独立复测分开统计。<a href="../../../docs/VISUAL-EFFECTS.md" target="_blank" rel="noopener">方法与评估 ↗</a></footer>
 <script>if(Date.now()/1000-{float(s['time'])}>240)document.getElementById('stage').textContent+='　·　超过 4 分钟未更新'</script></body></html>"""
 
 def refresh(s):

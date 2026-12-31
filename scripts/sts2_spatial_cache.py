@@ -46,12 +46,16 @@ def read_rgb(path):
         return im.convert('RGB').resize(SIZE,Image.Resampling.LANCZOS)
 
 
-def encoder(device):
+def encoder(device,*,static=False,dtype=torch.float32):
     from transformers import AutoProcessor, AutoModelForImageTextToText
     proc = AutoProcessor.from_pretrained(MODEL, local_files_only=True).image_processor
     vision = AutoModelForImageTextToText.from_pretrained(
         MODEL,local_files_only=True,dtype=torch.bfloat16,attn_implementation='sdpa').model.visual
-    vision.float().to(device).eval().requires_grad_(False)
+    vision.to(device=device,dtype=dtype).eval().requires_grad_(False)
+    graph=None
+    if static:
+        from sts2_online_graph import fixed_vision
+        graph=fixed_vision(vision,proc,SIZE,GRID,device)
 
     @torch.inference_mode()
     def embed(images):
@@ -59,9 +63,13 @@ def encoder(device):
         grids = batch['image_grid_thw']
         if grids.tolist()!=[[1,2*GRID[0],2*GRID[1]]]*len(images):
             raise ValueError(f'Unexpected grid {grids}')
-        visual = vision(batch['pixel_values'].to(device,torch.float32),
-                        grid_thw=grids.to(device)).pooler_output
+        pixels=batch['pixel_values'].to(device,dtype)
+        if graph is not None and graph.enabled and len(images)==1:
+            visual=graph(pixels)
+        else:
+            visual=vision(pixels,grid_thw=grids.to(device)).pooler_output
         return visual.reshape(len(images),*GRID,2048).bfloat16()
+    embed.graph=graph
     return embed
 
 

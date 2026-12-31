@@ -61,7 +61,7 @@ def release(net,h,f,press):
     near=torch.exp(-.5*(delta*net.scale[None,:,None,None]).square().sum(1,keepdim=True))
     return net.release(torch.cat([f*(1+query.tanh()[:,:,None,None]),grid,delta,near],1)).flatten(1).float()
 
-def integrate(net,h,xy,steps):
+def integrate(net,h,xy,steps,*,normalization=None):
     goal=geometry(xy)@net.basis
     a=torch.zeros_like(goal)
     for j in range(steps):
@@ -69,6 +69,9 @@ def integrate(net,h,xy,steps):
     z=a.reshape(-1,32,4)
     if hasattr(net,'scale_flow'):
         return z/net.scale_flow+net.shift_flow
+    if normalization is not None:
+        scale,shift=normalization
+        return z/scale+shift
     return denorm(z)
 
 class Tiny(Shared):

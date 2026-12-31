@@ -55,6 +55,10 @@ def experiments():
     data=groups()
     from sts2_grpo_consensus import prospective
     prospective(data)
+    from sts2_visual_effects import benchmark
+    effects=benchmark(data)
+    if 'skipped' not in effects:
+        write(OUT/'visual-effects.json',effects)
     summary={}
     for relative,frac in itertools.product((False,True),(1.,.5,.25)):
         rows=[]

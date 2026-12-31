@@ -3,6 +3,7 @@ from pathlib import Path
 from contextlib import contextmanager
 import os,time,json,uuid,subprocess,shutil,msvcrt,hashlib,sys
 from sts2_mouse_queue import DATA,atomic
+from sts2_frame import FrameChannel
 
 BASE=DATA.parents[1]
 OUT=BASE/'outputs/sts2-selfplay/online-grpo'
@@ -15,6 +16,12 @@ def check():
     if shutil.disk_usage(DATA).free<20_000_000_000:raise InterruptedError('Disk reserve')
 
 def read(p):return json.loads(p.read_bytes())
+
+def latency_summary(times):
+    if not times:return dict(n=0)
+    import numpy as np
+    return dict(n=len(times),p50=round(float(np.median(times)),2),
+                p90=round(float(np.quantile(times,.90)),2),mean=round(float(np.mean(times)),2))
 
 def validate_receipt(env,seq):
     if env.get('protocol')!=2 or env.get('seq')!=seq:raise ValueError('Mismatched observation')
@@ -63,6 +70,7 @@ class Game:
         self.observer=None
         self.audit_attempts=0
         self.times=[]
+        self.frames=FrameChannel()
         atomic(self.d/'arm',self.token)
     def launch(self):
         receipt=self.d/'launcher.pid'
@@ -97,7 +105,7 @@ class Game:
             if self.turn_trial and self.rate<1 and .84<down[0]<.95 and .76<down[1]<.9 and abs(down[0]-a[-1][0])+abs(down[1]-a[-1][1])<.035:
                 kwargs['turnTrial']=True
             if getattr(self,'boss_film',False):kwargs['recordBoss']=True
-        write(path.with_suffix('.cmd'),dict(kind=kind,**kwargs))
+        write(path.with_suffix('.cmd'),dict(kind=kind,sharedRgb=self.frames.request(),**kwargs))
         deadline=time.monotonic()+(160 if self.i==1 else 90)
         while not path.with_suffix('.ready').exists():
             if (self.d/'error.log').exists():raise RuntimeError((self.d/'error.log').read_text())
@@ -117,7 +125,7 @@ class Game:
             self.times.append([label,self.rate,round(time.monotonic()-start,3),env['floor']])
             self.times=self.times[-512:]
             if self.i%8==0:write(OUT/'timings.json',self.times)
-        obs=dict(env=env,png=path.with_suffix('.png'),snap=read(path.with_suffix('.save')) if env['map'] else None)
+        obs=dict(env=env,png=self.frames.receive(path,env),snap=read(path.with_suffix('.save')) if env['map'] else None)
         if getattr(self,'boss_film',False) and kind=='act' and not env.get('stale'):
             receipts=self.d/getattr(self,'receipts','receipts')
             receipts.mkdir(exist_ok=True)

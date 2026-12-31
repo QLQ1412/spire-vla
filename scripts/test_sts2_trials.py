@@ -21,6 +21,14 @@ class Trials(unittest.TestCase):
         self.assertIn('训练器记账通关 0 次',page)
         self.assertIn('探索分支已通关 2 次',page)
         self.assertIn('独立通关复测</small><strong>1',page)
+        status.update(frame_channel=dict(checked=4,shared=83,mismatch=0),
+                      inference_ms=dict(qwen=dict(n=30,p50=81.,p90=95.)),
+                      deployment=dict(switches=0,frames=23,nodes=2))
+        page=render(status,{},dict(state_credit=dict(states=5,pairs=6,changed_drags=1)),{})
+        self.assertIn('主线实际换牌<b>0 次',page)
+        self.assertIn('更改 1 次拖拽',page)
+        self.assertIn('81.0 ms',page)
+        self.assertIn('共享 83 帧',page)
 
     def test_censored_attack(self):
         def err(pred,loss):

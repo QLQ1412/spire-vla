@@ -90,6 +90,19 @@ class TestOnline(unittest.TestCase):
         _,r,_,_=episode(Game([env(1,80)]*9),Model(),observation(env(0,80,'map')),lambda *a:None)
         self.assertEqual(r['reason'],'stuck')
 
+    def test_boss_deaths_compare_progress_not_idle_steps(self):
+        from sts2_risk_probe import near_miss
+        def attempt(left):
+            def frame(hp):return env(17,40,sig=f'enemy:1:WATERFALL_GIANT:{hp}')
+            game=Game([frame(240),frame(left),env(17,0,sig='')])
+            return episode(game,Model(),observation(env(16,68,'map')),lambda *args:None)[1]
+        trials=[attempt(x) for x in (200,120,40,24)]
+        self.assertTrue(near_miss(trials[0],trials))
+        self.assertAlmostEqual(trials[-1]['progress']['fraction'],.9)
+        self.assertEqual(online.group_scores(trials)[-1],-159.)
+        self.assertFalse(near_miss(trials[0],trials[:3]+[attempt(241)]))
+        self.assertEqual(online.group_scores(trials[:3]+[attempt(241)]),[-168.]*4)
+
     def test_defeat_signal(self):
         progress=online.single_enemy_progress
         e='enemy:1:TERROR_EEL:'

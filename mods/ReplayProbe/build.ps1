@@ -10,7 +10,7 @@ $paths = [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText("namespace 
 if ((Get-Content "$Game\release_info.json" -Raw | ConvertFrom-Json).commit -ne 'cc1f9462') { throw 'Unexpected game build' }
 $lib = Join-Path $Game 'data_sts2_windows_x86_64'
 $refs = [Microsoft.CodeAnalysis.MetadataReference[]]@(
-  foreach ($name in 'System.Private.CoreLib','System.Runtime','System.Console','System.Collections','System.Linq','sts2','0Harmony','GodotSharp','System.Text.Json','System.Memory') {
+  foreach ($name in 'System.Private.CoreLib','System.Runtime','System.Console','System.Collections','System.Linq','sts2','0Harmony','GodotSharp','System.Text.Json','System.Memory','System.IO.MemoryMappedFiles','System.Runtime.InteropServices') {
     [Microsoft.CodeAnalysis.MetadataReference]::CreateFromFile("$lib\$name.dll")
   }
 )

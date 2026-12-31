@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.MemoryMappedFiles;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -82,7 +83,35 @@ static partial class MouseBatch {
             string.Join(",",state.Enemies.Select(e=>e.CombatId+"~"+e.CurrentHp+"~"+e.Block));
     }
 
-    static async Task OnlineObserve(string path,ulong released=0,string previous=null,bool stale=false,bool boosted=false) {
+    // Match the 14-observation diagnostic tail retained by the online driver.
+    // A new name per frame prevents a late observer from seeing a newer image.
+    static readonly MemoryMappedFile[] onlineFrames=new MemoryMappedFile[14];
+    static bool ShareFrame(string path,Image image) {
+        if(image.GetWidth()!=1920 || image.GetHeight()!=1080 || image.GetFormat()!=Image.Format.Rgb8) return false;
+        int seq=int.Parse(Path.GetFileName(path));
+        int slot=seq%onlineFrames.Length;
+        var data=image.GetData();
+        if(data.Length!=1920*1080*3) return false;
+        string token=OS.GetEnvironment("STS2_ONLINE_SESSION");
+        MemoryMappedFile frame=null;
+        try {
+            onlineFrames[slot]?.Dispose();
+            onlineFrames[slot]=null;
+            frame=MemoryMappedFile.CreateNew("SpireVLA-"+token+"-"+seq,data.Length+8);
+            using(var view=frame.CreateViewAccessor()) {
+                view.WriteArray(8,data,0,data.Length);
+                view.Write(0,0x564C4131);
+                view.Write(4,seq);
+            }
+            onlineFrames[slot]=frame;
+            return true;
+        } catch(Exception e) when(e is IOException || e is UnauthorizedAccessException || e is NotSupportedException) {
+            frame?.Dispose();
+            return false;
+        }
+    }
+
+    static async Task OnlineObserve(string path,ulong released=0,string previous=null,bool stale=false,bool boosted=false,int rgb=0) {
         string last=null,lastGate=null;
         int stable=0;
         for(int i=0;i<100;i++) {
@@ -157,9 +186,11 @@ static partial class MouseBatch {
             RenderingServer.ForceDraw(false);
             using var image=Tree.Root.GetTexture().GetImage();
             if(!HasContent(image) && !dead && !complete) continue;
-            if(image.SavePng(path+".png")!=Error.Ok) throw new IOException("Image write");
+            bool shared=rgb>0 && !filming && !dead && !complete && !map && !stale
+                && active.CurrentRoom is CombatRoom && ShareFrame(path,image);
+            if((!shared || rgb==1) && image.SavePng(path+".png")!=Error.Ok) throw new IOException("Image write");
             var coord=active.VisitedMapCoords.LastOrDefault();
-            var obs=new {protocol=2,seq=int.Parse(Path.GetFileName(path)),readyForCommand=!dead && !complete,stale,boosted,
+            var obs=new {protocol=2,seq=int.Parse(Path.GetFileName(path)),readyForCommand=!dead && !complete,stale,boosted,shared,
                 polls=i+1,settleMs=released==0?0:(Time.GetTicksUsec()-released)/1000,
                 floor=active.TotalFloor,actIndex=active.CurrentActIndex,actFloor=active.ActFloor,hp=p.Creature.CurrentHp,maxhp=p.Creature.MaxHp,dead,complete,map,
                 coord=$"{coord.col},{coord.row}",room=active.CurrentRoom?.GetType().Name,
@@ -253,11 +284,12 @@ static partial class MouseBatch {
                         } else await Wait(fast ? .56 : 1.05);
                     }
                 } else throw new IOException("Invalid online command");
-                try {await OnlineObserve(path,released,previous,stale,boosted);}
+                int rgb=req.TryGetProperty("sharedRgb",out var raw) ? raw.GetInt32() : 0;
+                try {await OnlineObserve(path,released,previous,stale,boosted,rgb);}
                 catch(IOException ex) when(ex.Message=="No stable online frame") {
                     // Wait again, without sending the previous mouse action twice.
                     await Wait(.5);
-                    await OnlineObserve(path,released,previous,stale,boosted);
+                    await OnlineObserve(path,released,previous,stale,boosted,rgb);
                 }
                 using var response=JsonDocument.Parse(File.ReadAllText(path+".env"));
                 previous=response.RootElement.S("signature");
@@ -273,6 +305,10 @@ static partial class MouseBatch {
         } catch(Exception e) {
             File.WriteAllText(folder+"error.log",e.ToString());
         } finally {
+            for(int slot=0;slot<onlineFrames.Length;slot++) {
+                onlineFrames[slot]?.Dispose();
+                onlineFrames[slot]=null;
+            }
             await FinishVideo();
             RestoreAdvisor();
             if(game.MainMenu==null && SaveManager.Instance.CurrentProfileId==2) await game.ReturnToMainMenu();

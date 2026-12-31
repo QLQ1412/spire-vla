@@ -3,6 +3,7 @@ import sys,time,json,hashlib,os,shutil
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from sts2_frame import open_frame
 
 BASE=Path(__file__).resolve().parents[1]
 OUT=BASE/'outputs/sts2-selfplay/online-grpo'
@@ -47,7 +48,9 @@ def record(folder,i,seed):
     row=transition(a,b,c,action(first['action']),action(last['action']))
     if row is None:return False
     row.update(seed=seed,session=folder.name,command=i-1)
-    with Image.open(prefix(i-2).with_suffix('.png')) as im:
+    path=prefix(i-2).with_suffix('.png')
+    if not path.exists() and read(i-2,'.env').get('shared'):path=path.with_suffix('.rgb')
+    with open_frame(path) as im:
         image=np.array(im.convert('RGB').resize((384,216),Image.Resampling.BILINEAR))
     # Store one example per visually identical action. Hash slots bound disk usage.
     key=(seed,a['floor'],a['turn'],a['energy'],a['shield'],sorted(a['enemies'].items()),a['cards'],[round(x,2) for x in row['xy']])

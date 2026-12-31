@@ -2,7 +2,7 @@
 import hashlib,json
 import torch
 import torch.nn.functional as F
-from PIL import Image
+from sts2_frame import open_frame
 from sts2_bbm import gestures,directed
 from sts2_turn_watch import parse
 from sts2_visual_margin import MemoryRank,distance
@@ -17,7 +17,7 @@ def state_key(env):
 
 def near_miss(result,trials):
     """Only compare progress on the same enemies with a known initial HP."""
-    if (result.get('reason')!='death' or result.get('floor',17)>=17 or
+    if (result.get('reason')!='death' or result.get('floor',18)>17 or
         (result.get('entry') or {}).get('room')!='CombatRoom' or len(trials)!=4):return False
     progress=[]
     enemy=None
@@ -193,7 +193,7 @@ class Trace:
         # observation is current when the following command succeeds.
         env=dict(before['env'],stale=False)
         if self.collect and parse(env) and gestures(row[1])[0,int(row[4])]:
-            with Image.open(before['png']) as im:image=torch.from_numpy(small(im))[None]
+            with open_frame(before['png']) as im:image=torch.from_numpy(small(im))[None]
         self.records.append((row,env,after['env'],image))
 
     def turn_loss(self,changes):
@@ -272,6 +272,29 @@ class Trace:
             selected=row[1][0,int(row[4])]
             return bool(distance(selected,expected)<55 and self.progress(env,post))
         return False
+
+    @torch.no_grad()
+    def anchor(self,patch,proposal,head):
+        """Bind a historical suggestion to an actually executed control drag."""
+        i=proposal.get('frame',0)-1
+        if not 0<=i<len(self.records):return None
+        (h,f,p,_,idx),env,post,_=self.records[i]
+        key=state_key(env)
+        if not key or not self.progress(env,post):return None
+        a=int(idx)
+        if not gestures(f)[0,a] or distance(f[0,a],patch[1][0])>=45:return None
+        device=next(head.parameters()).device
+        delta=head(h.to(device),f.to(device)).cpu()
+        mem=MemoryRank().merged(patch,probe=True)
+        mem(h,f,p,delta)
+        if not mem.switches or mem.switches[0]['old']!=a:return None
+        b=mem.switches[0]['new']
+        if distance(f[0,b],f[0,a])<65:return None
+        gap=float((p+delta)[0,a]-(p+delta)[0,b])
+        info=dict(proposal,source='risk_probe',matcher='local_return',state=key,choice=b,
+                  gap=gap,turn=parse(env)['turn'],loss=self.turn_loss([dict(step=i+1)]))
+        self.evidence.append(info)
+        return visual_pair(h,f,a,b,gap),info
 
     def relocate(self,patch,proposal,head):
         """Recover an untested hypothesis on a new, independent control."""

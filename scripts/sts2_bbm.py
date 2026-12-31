@@ -2,7 +2,7 @@
 import time
 import torch
 from torch.nn import functional as F
-from PIL import Image
+from sts2_frame import open_frame
 
 def gestures(f):
     xy=(f[..., -4:]+1)/2
@@ -41,7 +41,7 @@ class Planner:
     @torch.inference_mode()
     def ask(self,path):
         start=time.perf_counter()
-        with Image.open(path) as im:image=self.read_rgb(im)
+        with open_frame(path) as im:image=self.read_rgb(im)
         batch=self.proc(text=[self.text],images=[image],return_tensors='pt').to('cuda')
         logits=self.model(**batch,use_cache=False,logits_to_keep=1).logits[0,-1].float()
         sub=logits[self.ids]

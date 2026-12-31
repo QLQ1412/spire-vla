@@ -47,7 +47,7 @@ def propose(trace,combat,head):
         z=p+after
         a=int(idx)
         if int(z.argmax())!=a:continue
-        b=int(dict(alternatives(h,f,p,before,after,mem))['agree'].argmax())
+        b=int(dict(alternatives(h,f,p,before,after,mem))['strong'].argmax())
         if a==b or distance(f[0,a],f[0,b])<65:continue
         gap=float(z[0,a]-z[0,b])
         delta=after-before

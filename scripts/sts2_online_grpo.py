@@ -133,7 +133,11 @@ def episode(game,model,obs,show,*,explore=False,fixed=None,expected=None,trace=N
             if fixed is not None and entry is None:raise ValueError('Map action did not enter the original node')
             # The actor never sees the keys, HP, floor, action list or reward.
             if trace is not None:trace.prepare(model)
+            inference_start=time.perf_counter()
+            fast_before=getattr(model,'fast',0)
             action,sample=model.act(obs['png'],explore)
+            if hasattr(model,'latencies'):
+                model.latencies.append((model.fast!=fast_before,1000*(time.perf_counter()-inference_start)))
         if action is None:
             why='invalid'
             break
@@ -169,7 +173,7 @@ def episode(game,model,obs,show,*,explore=False,fixed=None,expected=None,trace=N
         if steps%4==0 or steps==1:show(obs['env'],steps)
     result=outcome(first,obs['env'],why,steps,idle,entry,min_hp)
     if refreshes:result['refreshes']=refreshes
-    if why=='death' and entry and entry['room']=='CombatRoom' and start<16:
+    if why=='death' and entry and entry['room']=='CombatRoom' and start<=16:
         result['progress']=combat_progress(seq)
     return obs,result,rows,prefix
 
@@ -183,7 +187,8 @@ def cache_group(combat):
     # Bounded offline comparison set. Exclude save games, images and runtime state.
     folder=OUT/'group-cache'
     folder.mkdir(exist_ok=True)
-    row={k:combat[k] for k in ('group','scores','head','branches','bank','greedy','trials','result')}
+    row={k:combat[k] for k in ('group','scores','head','branches','bank','greedy','trials','result',
+                              'seed','labels','matched') if k in combat}
     target=folder/f"{combat['group']%24:02}.pt"
     tmp=target.with_suffix('.tmp')
     torch.save(dict(state=dict(last_combat=row)),tmp)
@@ -249,7 +254,7 @@ def queue_local(model,s,path):
     pair=propose_local(model.head,unpack(c['greedy'])[0],r,unpack(c['branches']),c['trials'])
     if not pair:return False
     s['verify']=dict(before=old['before'],result=r,prefix=p['prefix'],seed=group['seed'],
-        variant='local_control',patch=pair[0],proposal=pair[1])
+          variant='risk_control',local=pair)
     return True
 
 def queue_near_miss(s):
@@ -276,6 +281,13 @@ def train(game,model,s):
         info['last_verify']=s.get('last_verify')
         if hasattr(model,'recovery_stats'):info['recovery']=dict(model.recovery_stats)
         info['verified_pairs']=len(s['accepted_visual'][0]) if s.get('accepted_visual') else 0
+        info['deployment']=s.get('deployment')
+        info['static_inference']=getattr(model,'static',False)
+        if hasattr(game,'frames'):info['frame_channel']=vars(game.frames).copy()
+        if getattr(model,'latencies',None):
+            from sts2_online_env import latency_summary
+            info['inference_ms']={name:latency_summary([t for quick,t in model.latencies if quick==flag])
+                                  for name,flag in [('student',True),('qwen',False)]}
         write(JOURNAL,info)
         if hasattr(game,'start_audit'):game.start_audit()
     def commit():
@@ -320,16 +332,29 @@ def train(game,model,s):
                         and after['reason'] in ('death','map_return','act1_complete')):
                     retry=task.pop('untested',None)
                     if retry:pair=trace.relocate(*retry,model.head)
-                    if task.get('near_miss') and after['reason']=='death':
+                    if not pair and not task.get('near_miss') and combat.get('matched'):
+                        from sts2_state_credit import propose as state_proposal
+                        pair=state_proposal(trace,combat,model.head)
+                    if not pair and task.get('local'):
+                        pair=trace.anchor(*task['local'],model.head)
+                    if not pair and (not task.get('near_miss') or after['reason']=='death'):
+                        from sts2_visual_effects import propose as effect_proposal
+                        pair=effect_proposal(trace,model.head,task['seed'],s['groups'])
+                    if not pair and task.get('near_miss') and after['reason']=='death':
                         pair=attack_choice(trace,combat['head'],model.head)
+                    if not pair and (not task.get('near_miss') or after['reason']=='death'):
+                        pair=trace.propose(combat.get('head'),model.head)
                     if not pair and not task.get('near_miss') and combat.get('branches'):
                         from sts2_grpo_consensus import propose
                         pair=propose(trace,combat,model.head)
-                    if not pair and (not task.get('near_miss') or after['reason']=='death'):
-                        pair=trace.propose(combat.get('head'),model.head)
                     if pair:
                         task['paired_prefix']=trace.fork(pair[1])
                         task['next_turn']=trace.next_turn_key(pair[1]['frame'])
+                        try:
+                            from sts2_horizon import shadow
+                            pair[1]['shadow']=shadow(trace,*pair)
+                        except (OSError,ValueError,RuntimeError) as exc:
+                            print('optional horizon check skipped',exc,flush=True)
                     print('risk alternatives',len(trace.evidence),pair[1] if pair else 'none',flush=True)
                     write(OUT/f"risk-probe-{s['groups']%24:02}.json",dict(group=s['groups'],seed=task['seed'],
                           result=after,proposed=pair[1] if pair else None,alternatives=trace.evidence))
@@ -364,7 +389,7 @@ def train(game,model,s):
                 mem=model.rank_memory
                 changes=[x for x in mem.switches if x['key']==len(mem.store[0])-1]
                 paired=verdict(task['baseline'],after)
-                keep=bool(changes and paired=='better' and decision=='better')
+                keep=bool(risk and changes and paired=='better' and decision=='better')
                 if risk:
                     record['near_miss']=task.get('near_miss',False)
                     matched=bool(task.get('repeat_matched',True)
@@ -376,13 +401,14 @@ def train(game,model,s):
                     record['turn_loss']=trace.turn_loss(changes) if matched else None
                     end=trace.next_turn_key(changes[0]['step']) if matched else None
                     record['same_next_turn']=bool(end and end==task.get('next_turn'))
-                    keep=keep and matched and (not task['baseline']['returned']
+                    keep=keep and matched and replay is not None and task['baseline']['reason'] in (
+                        'death','map_return','act1_complete') and (not task['baseline']['returned']
                                               or task['baseline']['loss']-after['loss']>=3)
                     if record['same_next_turn']:keep=False
                     if task.get('near_miss'):
                         keep=keep and task['baseline']['reason']=='death' and after['returned']
-                # A larger jump can only enter memory after two separate matched wins.
-                if keep and (risk or task['proposal'].get('matched_winners')) and not task.get('first_pair'):
+                # Every candidate needs two separate matched wins, including local returns.
+                if keep and not task.get('first_pair'):
                     task.update(variant='local_control',first_pair=dict(control=task['baseline'],
                                 candidate=after,switches=changes,turn_loss=record.get('turn_loss'),
                                 diagnostic=record.get('diagnostic')))
@@ -435,6 +461,14 @@ def train(game,model,s):
                 (OUT/'film-once').rename(game.d/'film.request')
                 game.boss_film=True
             obs,r,greedy,prefix=episode(game,model,obs,live)
+            memory=getattr(model,'rank_memory',None)
+            if memory is not None:
+                stats=s.setdefault('deployment',dict(nodes=0,frames=0,changed_nodes=0,switches=0))
+                stats['nodes']+=1
+                stats['frames']+=memory.calls
+                stats['changed_nodes']+=int(bool(memory.switches))
+                stats['switches']+=len(memory.switches)
+                r['visual_switches']=list(memory.switches)
             if getattr(game,'boss_film',False):
                 game.boss_film=False
                 write(game.d/'film-result.json',dict(seed=seed,result=r,terminal=obs['env']))
@@ -480,12 +514,17 @@ def train(game,model,s):
                 game.turn_trial=bool((OUT/'turn-trial.json').exists() and
                     read(OUT/'turn-trial.json').get('group')==s['groups']+1 and i>=2)
             start=game.restore(s['before'])
-            _,result,rows,_=episode(game,model,start,branch,explore=True,fixed=pending['prefix'],expected=failure['entry'])
+            from sts2_risk_probe import Trace
+            from sts2_state_credit import labels
+            trace=Trace()
+            _,result,rows,_=episode(game,model,start,branch,explore=True,fixed=pending['prefix'],
+                                    expected=failure['entry'],trace=trace)
             if hasattr(game,'turn_trial'):game.turn_trial=False
             trials.append(result)
             samples.append(rows)
             print('branch',i+1,result,flush=True)
             if advisor is not None:
+                pending.setdefault('labels',[None]*i).append(labels(trace))
                 pending.update(trials=trials,branches=pack(samples),rng=torch.get_rng_state())
                 if model.head.out.weight.is_cuda:pending['cuda_rng']=torch.cuda.get_rng_state()
                 commit()
@@ -501,12 +540,18 @@ def train(game,model,s):
             s['visual_pairs_v1']=advisor.memory.store
             from sts2_risk_probe import near_miss
             close=near_miss(failure,trials)
-            if ('skipped' not in info or close) and pending.get('greedy'):
+            from sts2_state_credit import comparisons,preferences
+            matched=comparisons(samples,pending.get('labels'),trials)
+            info['matched_states']=len({m['key'] for m in matched})
+            info['matched_pairs']=len(matched)
+            if pending.get('greedy'):
                 trace=unpack(pending['greedy'])[0]
                 info['greedy']=comparison(model.head,trace)
                 pairs=fork_data(samples,scores)
                 info['forks']=len(pairs)
+                if matched:pairs=preferences(matched)
                 s['last_combat']=dict(greedy=pending['greedy'],branches=pending['branches'],scores=scores,
+                    seed=seed,labels=pending.get('labels'),matched=matched,
                     group=s['groups']+1,head={k:v.cpu().clone() for k,v in original_head.state_dict().items()},
                     bank=s.get('bank'),trials=trials,before=s['before'],prefix=pending['prefix'],result=failure)
                 try:cache_group(s['last_combat'])
@@ -514,9 +559,16 @@ def train(game,model,s):
                 task=dict(before=s['before'],result=failure,prefix=pending['prefix'],seed=seed)
                 if close:
                     info['near_miss']=True
-                elif verify_needed(failure,info['greedy']):
+                elif matched:
+                    # Assess the matched preference update on frozen frames. Only an
+                    # isolated counterfactual is allowed into the live visual memory.
+                    challenger=update(original_head,samples,scores,s.get('bank'),pairs=pairs)
+                    challenger['greedy']=comparison(original_head,trace)
+                    info['state_rank']=challenger
+                    s['verify']=dict(task,variant='risk_control')
+                elif 'skipped' not in info and verify_needed(failure,info['greedy']):
                     s['verify']=dict(task,variant='grpo',reference=original_head.state_dict())
-                elif pairs and any(t['returned'] for t in trials):
+                elif 'skipped' not in info and pairs and any(t['returned'] for t in trials):
                     challenger=update(original_head,samples,scores,s.get('bank'),pairs=pairs)
                     challenger['greedy']=comparison(original_head,trace)
                     info['rank']=challenger
@@ -526,9 +578,9 @@ def train(game,model,s):
                     local=propose_local(model.head,trace,failure,samples,trials)
                     if local:
                         info['local_proposal']=local[1]
-                        s['verify']=dict(task,variant='local_control',patch=local[0],proposal=local[1])
+                        s['verify']=dict(task,variant='risk_control',local=local)
                 if (not s.get('verify') and failure['trigger'] in ('death','hp_drop') and
-                        any(t['returned'] for t in trials) and failure['floor']<17
+                        any(t['returned'] for t in trials) and failure['floor']<=17
                         and (OUT.parent.parent/'sts2-unified/small-lab/turns/trials/selection.json').is_file()):
                     s['verify']=dict(task,variant='risk_control')
         if 'skipped' not in info:
@@ -623,7 +675,9 @@ def main():
         check()
         torch.set_num_threads(2)
         torch.manual_seed(591)
-        actor=Actor()
+        from collections import deque
+        actor=Actor(static=os.environ.get('STS2_EAGER')!='1')
+        actor.latencies=deque(maxlen=512)
         state=load(actor)
         from sts2_bbm import Episodes,Advisor
         actor.advisor=Advisor(Episodes(state.get('visual_pairs_v1')),shadow=True)

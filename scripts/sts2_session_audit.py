@@ -31,6 +31,7 @@ def observe(token):
     ROOT.mkdir(exist_ok=True)
     last=-1
     group=-1
+    verification=None
     exported=False
     latency=deque(maxlen=512)
     while not (folder/'done').exists() and not (OUT/'pause').exists():
@@ -53,11 +54,15 @@ def observe(token):
             try:refresh(s)
             except (OSError,ValueError,KeyError) as error:print('dashboard',error,flush=True)
         if not exported:exported=export_if_ready(folder)
-        if group!=s['groups']:
+        result=s.get('last_verify') or {}
+        latest=(result.get('group'),result.get('variant'),(result.get('proposal') or {}).get('matcher'))
+        changed=group!=s['groups']
+        if changed or latest!=verification:
+            verification=latest
             group=s['groups']
             print('group',group,flush=True)
             run('sts2_online_report.py')
-            if (OUT/'group-cache').exists():run('sts2_grpo_ablation.py')
+            if changed and (OUT/'group-cache').exists():run('sts2_grpo_ablation.py')
         time.sleep(1.5)
 
 if __name__=='__main__':observe(sys.argv[1])

@@ -56,6 +56,10 @@ if (Test-Path $probe) {$attempts=@((Get-Content $probe -Raw | ConvertFrom-Json).
     LastGroupStored=$latest.stored; LastGroupReplay=$latest.replay
     LastGroupStep=$latest.step_scale; LastGroupSkip=$latest.skipped
     VisualMemory=$s.visual_memory
+    StaticInference=$s.static_inference; StudentMedianMs=$s.inference_ms.student.p50
+    QwenMedianMs=$s.inference_ms.qwen.p50; MainSwitches=$s.deployment.switches
+    MatchedStates=$latest.matched_states; StatePairs=$latest.matched_pairs
+    SharedFrames=$s.frame_channel.shared; PixelChecks=$s.frame_channel.checked; PixelMismatches=$s.frame_channel.mismatch
     LastVerification=$s.last_verify.verdict; VerifiedVariant=$s.last_verify.variant
     VerificationDragChanges=$s.last_verify.control.drags
     CheckVariant=$s.variant; LastPairedVerdict=$s.last_verify.paired
@@ -65,8 +69,8 @@ if (Test-Path $probe) {$attempts=@((Get-Content $probe -Raw | ConvertFrom-Json).
     FollowupGroup=$comparison.group; FollowupSkip=$comparison.reason
     ComparableDrags=$comparison.results.agree.summary.pairs
     GRPOTopGains=$comparison.results.grpo.summary.top_gain
-    ConsensusTopGains=$comparison.results.agree.summary.top_gain
-    ConsensusTopLosses=$comparison.results.agree.summary.top_loss
+    ConsensusTopGains=$comparison.results.strong.summary.top_gain
+    ConsensusTopLosses=$comparison.results.strong.summary.top_loss
     RiskMatches=$stats.risk_interventions.matched; RiskAdoptions=$stats.risk_interventions.adopted
     RiskReversals=$stats.risk_interventions.reversals
     LastRiskNodeHPGain=if ($risk.matched_state -and $risk.after.returned -and $risk.baseline.returned) {

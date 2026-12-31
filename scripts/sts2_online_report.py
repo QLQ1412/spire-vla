@@ -23,6 +23,17 @@ def retention(live):
     model.load_state_dict(live['head'])
     for h,f,p,_,_ in trace:mem(h,f,p,model(h,f))
     result=dict(source_group=9,frames=len(trace),switches=list(mem.switches))
+    replay=[]
+    for path in sorted((OUT/'paired-drags').glob('*.pt')):
+        sample=torch.load(path,map_location='cpu',weights_only=True)
+        h,f,p=(sample[k] for k in ('visual','candidates','prior'))
+        mem.reset()
+        delta=model(h,f)
+        a=int((p+delta).argmax())
+        b=int((mem(h,f,p,delta)+delta).argmax())
+        replay.append(dict(group=sample['group'],accepted=sample['verified_twice'],
+            baseline=a,chosen=b,switched=a!=b,selected_alternative=b==sample['alternative']))
+    result['replayed']=replay
     for split in ['val','test']:
         path=LAB/'bbm'/(split+'.pt')
         if not path.exists():continue
@@ -115,12 +126,17 @@ def risk_summary(events):
             matched=int(bool(r.get('matched_state'))),adopted=int(bool(r.get('adopted'))))
     completed=[r for r in matched if r['baseline']['returned'] and r['after']['returned']]
     gains=[r['after']['hp_out']-r['baseline']['hp_out'] for r in completed]
+    forecasts=[r for r in completed if r['proposal'].get('shadow') and not r.get('same_next_turn')
+               and r['after']['hp_out']!=r['baseline']['hp_out']]
+    horizon={k:dict(n=len(forecasts),correct=sum(
+        (r['after']['hp_out']-r['baseline']['hp_out'])*r['proposal']['shadow'][k]>0
+        for r in forecasts)) for k in ('risk','turn','battle','combined')}
     short_term=[r for r in matched if r.get('turn_loss') is not None and r['proposal'].get('loss') is not None and
                 r['turn_loss']<r['proposal']['loss'] and not r.get('first_pair')]
     return dict(attempts=len(unique),changed=sum(bool(r.get('switches')) for r in unique.values()),
         matched=len(matched),better=sum(r['paired']=='better' for r in matched),
         near_miss_checks=sum(bool(r.get('near_miss')) for r in unique.values()),
-        by_method={k:dict(v) for k,v in methods.items()},
+        by_method={k:dict(v) for k,v in methods.items()},horizon=horizon,
         next_turn_checked=sum('same_next_turn' in r for r in matched),
         same_next_turn=sum(bool(r.get('same_next_turn')) for r in matched),
         paired_deaths=sum(r['baseline']['reason']==r['after']['reason']=='death' for r in matched),
@@ -194,9 +210,22 @@ def summarize():
             if (r.get('entry') or {}).get('room')=='RestSiteRoom'],
         pace={k:dict(count=len(v),median_seconds=statistics.median(v)) for k,v in times.items()})
     metrics['live_risk']=audit_turns()
+    metrics['deployment']=s.get('deployment')
+    matches=[g for g in groups if 'matched_states' in g]
+    metrics['state_credit']=dict(groups=len(matches),states=sum(g['matched_states'] for g in matches),
+        pairs=sum(g['matched_pairs'] for g in matches),
+        changed_drags=sum(g.get('state_rank',{}).get('greedy',{}).get('drags',0) for g in matches))
     metrics['risk_interventions']=risk_summary(checks+[r for r in s['history'] if r['event']=='verify'])
     metrics['main_runs']=main_runs(played)
     metrics['retention']=retention(live)
+    if (OUT/'paired-drags').exists():
+        from sts2_paired_rank import audit
+        paired=audit(live)
+        metrics['preference_audit']={k:paired[k] for k in ('groups','seeds')}
+        for method in ('context','local'):
+            if method in paired:
+                stats=paired[method]['past_only']
+                metrics['preference_audit'][method]=dict(n=stats['n'],correct=stats['correct'])
     metrics['saved_branches']=len((s.get('pending') or {}).get('branches',[]))
     pending=(s.get('pending') or {}).get('trials',[])
     metrics['exploration_act1_completions']=sum(g.get('outcomes',[]).count('act1_complete') for g in groups)

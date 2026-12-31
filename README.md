@@ -21,6 +21,9 @@
 | [自玩训练器](scripts/sts2_online_grpo.py) | 地图存档、分支探索、验证、断点恢复 |
 | [风险与换牌](scripts/sts2_risk_probe.py) | 战斗状态配对、回合与节点收益核对 |
 | [候选排序实验](scripts/sts2_grpo_consensus.py) | 比较 GRPO 和分支投票，留出分支验证 |
+| [跨种子出牌实验](docs/VISUAL-EFFECTS.md) | 低成本方法选型、按下与松开位置的视觉特征、速度与效果对照 |
+| [动作效果预测](scripts/sts2_visual_effects.py) | 复用已有视觉特征，从自玩记录预测出牌伤害和格挡 |
+| [局面匹配](scripts/sts2_state_credit.py) | 对齐不同分支的出牌前状态，检查整场收益和下一回合状态 |
 | [游戏插件](mods/ReplayProbe) | 本地截图、动作执行、节点恢复 |
 | [数据划分](scripts/sts2_act1_split.py) | 第一幕数据集构建 |
 | [早期实验计划](STS2-PLAN.md) | 公开回放和本地数据采集的可行性研究 |

@@ -116,12 +116,54 @@ class RiskProbe(unittest.TestCase):
         combat_record=dict(branches=grpo.pack([[self.a],[self.b],[self.b],[self.b]]),
                            scores=[-5,10,10,10],head=self.head.state_dict())
         self.assertIsNone(propose(self.trace,combat_record,self.head))
+        class Weak(Delta):
+            def forward(self,x,y):
+                return p.new_tensor([[0.,.01,0.,0.,0.]])
+        self.assertIsNone(propose(self.trace,combat_record,Weak()))
         proposed=propose(self.trace,combat_record,Promoted())
         self.assertEqual(proposed[1]['matcher'],'consensus')
         self.assertEqual(proposed[1]['choice'],1)
         self.assertEqual(proposed[1]['frame'],1)
         self.assertEqual(proposed[1]['loss'],7)
         self.assertEqual(float(p[0,0]),0.)
+    def test_state_credit_across_different_prefixes(self):
+        from sts2_state_credit import labels,comparisons,preferences,propose
+        meta=labels(self.trace)
+        self.assertEqual(meta[0]['turn_loss'],7)
+        self.assertEqual(meta[0]['damage'],0)
+        tag=meta[0]
+        other=dict(tag,after='different',next_turn='better')
+        rows=[[self.a],[self.a,self.b]]
+        tags=[[tag],[None,other]]
+        end=dict(reason='map_return',returned=True,hp_out=12,entry='combat',floor=5,hp_in=33)
+        results=[end,dict(end,hp_out=28)]
+        matches=comparisons(rows,tags,results)
+        self.assertEqual(preferences(matches),[(0,1,0,1.)])
+        record=dict(matched=matches,branches=grpo.pack(rows))
+        patch,info=propose(self.trace,record,self.head)
+        self.assertTrue(torch.equal(patch[2],self.b[1][:,1]))
+        self.assertEqual(info['outcome_gap'],16)
+        self.assertEqual(info['frame'],1)
+        self.assertEqual(info['matcher'],'state_credit')
+        for changed in (dict(other,key='wrong'),dict(other,after=tag['after']),
+                        dict(other,next_turn=tag['next_turn'])):
+            self.assertFalse(comparisons(rows,[[tag],[None,changed]],results))
+        self.assertFalse(comparisons(rows,tags,[end,dict(end,hp_out=14)]))
+        self.assertFalse(comparisons(rows,tags,[end,dict(end,hp_out=28,floor=9)]))
+        self.assertFalse(comparisons(rows,tags,[end,dict(end,reason='stuck',returned=False)]))
+        self.assertFalse(comparisons(rows+[[self.a]],tags+[[tag]],results+[dict(end,hp_out=29)]))
+        self.assertFalse(comparisons(rows,[None,None],results))
+    def test_local_return_must_match_control(self):
+        from sts2_risk_probe import visual_pair
+        h,f=self.a[:2]
+        local=visual_pair(h,f,0,1,.6)[:4]
+        patch,info=self.trace.anchor(local,dict(frame=1),self.head)
+        self.assertEqual(info['state'],state_key(combat()))
+        self.assertEqual(info['matcher'],'local_return')
+        self.assertTrue(bool(patch[4][0]))
+        self.assertIsNone(self.trace.anchor(local,dict(frame=4),self.head))
+        self.trace.records[0]=(self.b,combat(),combat(energy=0),None)
+        self.assertIsNone(self.trace.anchor(local,dict(frame=1),self.head))
     def test_transfer_fit_gives_opposite_pair_opposite_scores(self):
         from sts2_transfer_rank import fit
         h,f,_,_,_=self.a

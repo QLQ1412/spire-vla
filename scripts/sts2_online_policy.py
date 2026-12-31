@@ -3,7 +3,7 @@ import json,math,copy
 import torch
 from torch import nn
 from torch.nn import functional as F
-from PIL import Image
+from sts2_frame import open_frame
 from sts2_lab import LAB,sha,split,integrate
 from sts2_lab_switch import gate
 from sts2_lab_rank import propose
@@ -161,7 +161,7 @@ class Proposals:
         return tuple(a.clone() for a in self.outputs)
 
 class Actor:
-    def __init__(self,advisor=None,recovery=None):
+    def __init__(self,advisor=None,recovery=None,*,static=False):
         self.advisor=advisor
         self.recovery=recovery
         self.recovery_stats=dict(detected=0,proposed=0,chosen=0)
@@ -172,12 +172,18 @@ class Actor:
         self.threshold=cfg['threshold']
         self.small=student(LAB/cfg['cheap'])
         self.large=load(LAB/cfg['heavy'])
-        self.qwen=encoder('cuda')
+        self.qwen=encoder('cuda',static=static)
         self.proj=projection()
         self.head=Delta().cuda()
         self.fast=0
         with torch.inference_mode():self.cheap=Proposals(self.small)
         self.shared=self.cheap.compatible(self.large.base)
+        self.flows={}
+        self.static=static
+        if static:
+            from sts2_online_graph import fixed_flow
+            for base in (self.small.net,self.large.base):
+                self.flows[base]=fixed_flow(base)
 
     def reset(self):
         self.large.reset()
@@ -185,10 +191,11 @@ class Actor:
         if self.advisor is not None:self.advisor.reset()
 
     @torch.inference_mode()
-    def act(self,path,explore=False):
+    def act(self,path,explore=False,*,mark=None):
         net=self.large
-        with Image.open(path) as im:
+        with open_frame(path) as im:
             x=torch.from_numpy(small(im))[None].cuda()
+            if mark:mark('prepare')
             h,xy,prior,local=self.cheap(x)
             top=prior.topk(2,1)
             win=xy[:,top.indices[0,0]]
@@ -207,7 +214,11 @@ class Actor:
                         if utility.sigmoid().item()>.65:
                             extra=(point,utility.clamp(.6,2.5))
                             self.recovery_stats['proposed']+=1
-                q=project(self.qwen([read_rgb(im)]),self.proj).half()
+                picture=read_rgb(im)
+                if mark:mark('route_and_resize')
+                q=project(self.qwen([picture]),self.proj).half()
+                if mark:mark('encoder')
+            elif mark:mark('route_and_resize')
         if use:
             base=self.small.net
             self.fast+=1
@@ -254,7 +265,10 @@ class Actor:
         target=xy[0,idx]
         net.prev=current
         net.recent=(net.recent+[(current,target)])[-6:]
-        raw=steady_click(integrate(base,h,target,16)[0].cpu().numpy())
+        if mark:mark('selection')
+        path16=self.flows[base](h,target) if self.static else integrate(base,h,target,16)
+        if mark:mark('flow')
+        raw=steady_click(path16[0].cpu().numpy())
         sample=tuple(t.detach().cpu() for t in (h,features,prior,lp,idx))
         check=decode(raw,(0,0,1920,1080))
         if 'rejected' in check or any(e['y']<130 for e in check['events'] if e['kind']!='move'):return None,sample

@@ -96,25 +96,31 @@ class TestRank(unittest.TestCase):
     def test_larger_jump_requires_replicated_win(self):
         from types import SimpleNamespace
         from sts2_visual_margin import MemoryRank
-        a=self.rows[0]
+        from sts2_risk_probe import state_key,visual_pair
+        from test_sts2_risk_probe import combat
+        a,b=self.rows[:2]
         r=self.result
         better=dict(r,returned=True,reason='map_return',loss=1,reward=98.)
         for last in (r,better):
             model=SimpleNamespace(head=self.head,fast=0,rank_memory=MemoryRank())
             game=SimpleNamespace(token='mock',pid=0,restore=lambda snap:snap)
-            task=dict(before={},prefix=[1],result=r,seed='trial',variant='local_control',
-                      patch=[torch.ones(1) for _ in range(4)],proposal=dict(matched_winners=1))
+            task=dict(before={},prefix=[1],result=r,seed='trial',variant='local_rank',baseline=r,
+                      patch=visual_pair(a[0],a[1],0,1,.01),paired_prefix=dict(actions=[]),
+                      proposal=dict(source='risk_probe',matcher='local_return',state=state_key(combat())))
             s=dict(run=0,nodes=1,updates=1,groups=1,completed=0,deaths=1,failures=1,
                    before=None,pending=None,history=[],verify=task)
-            outcomes=iter([r,better,r,last])
+            outcomes=iter([better,r,last])
             def play(*args,**kwargs):
-                if task['variant']=='local_rank':model.rank_memory.switches=[dict(key=0)]
-                return {},next(outcomes),[a],[]
+                change=task['variant']=='local_rank'
+                if change:model.rank_memory.switches=[dict(key=0,step=1,new=1,boost=.2)]
+                row=b if change else a
+                kwargs['trace'].records=[(row,combat(),combat(energy=0),None)]
+                return {},next(outcomes),[row],[]
             def check():
                 if not s.get('verify'):raise InterruptedError
             with patch.object(g,'check',check),patch.object(g,'save'),patch.object(g,'write'),patch('builtins.print'),patch.object(g,'episode',side_effect=play) as runner,self.assertRaises(InterruptedError):
                 g.train(game,model,s)
-            self.assertEqual(runner.call_count,4)
+            self.assertEqual(runner.call_count,3)
             self.assertEqual('accepted_visual' in s,last is better)
             self.assertEqual(s['last_verify']['adopted'],last is better)
 if __name__=='__main__':unittest.main()
