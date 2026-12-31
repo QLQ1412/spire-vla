@@ -1,0 +1,27 @@
+[project]
+name = "spire-vla"
+version = "0.1.0"
+description = "Screenshot-based game agents with Qwen, Flow Matching and online node-level GRPO"
+requires-python = ">=3.11,<3.13"
+dependencies = ["minigrid>=2.4,<4", "pillow>=10,<13", "numpy>=1.26,<3"]
+
+[project.optional-dependencies]
+train = ["torchvision", "torch>=2.4", "transformers>=4.57,<6", "datasets>=3,<6", "trl>=0.25,<2", "peft>=0.17,<1", "accelerate>=1,<2", "bitsandbytes>=0.45,<1"]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[[tool.uv.index]]
+name = "pypi-tuna"
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+default = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu132" }
+
+torchvision = { index = "pytorch-cu132" }

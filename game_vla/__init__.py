@@ -1,0 +1,1 @@
+"""MiniGrid vision-action experiment."""

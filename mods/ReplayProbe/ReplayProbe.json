@@ -1,0 +1,11 @@
+{
+  "id": "ReplayProbe",
+  "name": "ReplayProbe",
+  "author": "Local VLA experiment",
+  "description": "Restore the first encounter for CR72U7LADUH4 in custom profile 2 only.",
+  "version": "0.1.0",
+  "has_pck": false,
+  "has_dll": true,
+  "affects_gameplay": true,
+  "dependencies": []
+}
